@@ -1,0 +1,231 @@
+orquideario-mysql  | 2026-07-28 23:46:25+00:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.11-1.el9 started.
+orquideario-mysql  | 2026-07-28 23:46:25+00:00 [Note] [Entrypoint]: Switching to dedicated user 'mysql'
+orquideario-mysql  | 2026-07-28 23:46:25+00:00 [Note] [Entrypoint]: Entrypoint script for MySQL Server 8.4.11-1.el9 started.
+orquideario-mysql  | 2026-07-28 23:46:25+00:00 [Note] [Entrypoint]: Initializing database files
+orquideario-mysql  | 2026-07-28T23:46:25.829364Z 0 [System] [MY-015017] [Server] MySQL Server Initialization - start.
+orquideario-mysql  | 2026-07-28T23:46:25.831314Z 0 [System] [MY-013169] [Server] /usr/sbin/mysqld (mysqld 8.4.11) initializing of server in progress as process 80
+orquideario-mysql  | 2026-07-28T23:46:25.839924Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+orquideario-mysql  | 2026-07-28T23:46:26.689363Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+orquideario-mysql  | 2026-07-28T23:46:28.946349Z 6 [Warning] [MY-010453] [Server] root@localhost is created with an empty password ! Please consider switching off the --initialize-insecure option.
+orquideario-mysql  | 2026-07-28T23:46:31.787927Z 0 [System] [MY-015018] [Server] MySQL Server Initialization - end.
+orquideario-mysql  | 2026-07-28 23:46:31+00:00 [Note] [Entrypoint]: Database files initialized
+orquideario-mysql  | 2026-07-28 23:46:31+00:00 [Note] [Entrypoint]: Starting temporary server
+orquideario-mysql  | 2026-07-28T23:46:31.845988Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+orquideario-mysql  | 2026-07-28T23:46:32.131048Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.4.11) starting as process 127
+orquideario-mysql  | 2026-07-28T23:46:32.172666Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+orquideario-mysql  | 2026-07-28T23:46:32.663789Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+orquideario-mysql  | 2026-07-28T23:46:33.166001Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+orquideario-mysql  | 2026-07-28T23:46:33.166035Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+orquideario-mysql  | 2026-07-28T23:46:33.169637Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+orquideario-mysql  | 2026-07-28T23:46:33.200030Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Socket: /var/run/mysqld/mysqlx.sock
+orquideario-mysql  | 2026-07-28T23:46:33.200120Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.11'  socket: '/var/run/mysqld/mysqld.sock'  port: 0  MySQL Community Server - GPL.
+orquideario-mysql  | 2026-07-28 23:46:33+00:00 [Note] [Entrypoint]: Temporary server started.
+orquideario-mysql  | '/var/lib/mysql/mysql.sock' -> '/var/run/mysqld/mysqld.sock'
+orquideario-mysql  | 2026-07-28 23:46:35+00:00 [Note] [Entrypoint]: Creating database orquidearioMAS
+orquideario-mysql  | 2026-07-28 23:46:35+00:00 [Note] [Entrypoint]: Creating user orquideario
+orquideario-mysql  | 2026-07-28 23:46:35+00:00 [Note] [Entrypoint]: Giving user orquideario access to schema orquidearioMAS
+orquideario-mysql  | 
+orquideario-mysql  | 2026-07-28 23:46:35+00:00 [Note] [Entrypoint]: Stopping temporary server
+orquideario-mysql  | 2026-07-28T23:46:35.671995Z 14 [System] [MY-013172] [Server] Received SHUTDOWN from user root. Shutting down mysqld (Version: 8.4.11).
+orquideario-mysql    | 2026-07-28T23:46:36.580710Z 0 [System] [MY-010910] [Server] /usr/sbin/mysqld: Shutdown complete (mysqld 8.4.11)  MySQL Community Server - GPL.
+orquideario-backend  | Traceback (most recent call last):
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/pymysql/connections.py", line 682, in connect
+orquideario-backend  |     sock = socket.create_connection(
+orquideario-backend  |         (self.host, self.port), self.connect_timeout, **kwargs
+orquideario-backend  |     )
+orquideario-backend  |   File "/usr/local/lib/python3.13/socket.py", line 868, in create_connection
+orquideario-backend  |     raise exceptions[0]
+orquideario-backend  |   File "/usr/local/lib/python3.13/socket.py", line 853, in create_connection
+orquideario-backend  |     sock.connect(sa)
+orquideario-backend  |     ~~~~~~~~~~~~^^^^
+orquideario-backend  | ConnectionRefusedError: [Errno 111] Connection refused
+orquideario-backend  | 
+orquideario-backend  | During handling of the above exception, another exception occurred:
+orquideario-backend  | 
+orquideario-backend  | Traceback (most recent call last):
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 144, in __init__
+orquideario-backend  |     self._dbapi_connection = engine.raw_connection()
+orquideario-mysql    | 2026-07-28T23:46:36.580729Z 0 [System] [MY-015016] [Server] MySQL Server - end.
+orquideario-mysql    | 2026-07-28 23:46:36+00:00 [Note] [Entrypoint]: Temporary server stopped
+orquideario-backend  |                              ~~~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 3319, in raw_connection
+orquideario-backend  |     return self.pool.connect()
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 448, in connect
+orquideario-backend  |     return _ConnectionFairy._checkout(self)
+orquideario-mysql    | 
+orquideario-mysql    | 2026-07-28 23:46:36+00:00 [Note] [Entrypoint]: MySQL init process done. Ready for start up.
+orquideario-mysql    | 
+orquideario-mysql    | 2026-07-28T23:46:36.697187Z 0 [System] [MY-015015] [Server] MySQL Server - start.
+orquideario-mysql    | 2026-07-28T23:46:36.972746Z 0 [System] [MY-010116] [Server] /usr/sbin/mysqld (mysqld 8.4.11) starting as process 1
+orquideario-mysql    | 2026-07-28T23:46:36.999275Z 1 [System] [MY-013576] [InnoDB] InnoDB initialization has started.
+orquideario-mysql    | 2026-07-28T23:46:37.401381Z 1 [System] [MY-013577] [InnoDB] InnoDB initialization has ended.
+orquideario-mysql    | 2026-07-28T23:46:37.753431Z 0 [Warning] [MY-010068] [Server] CA certificate ca.pem is self signed.
+orquideario-mysql    | 2026-07-28T23:46:37.753476Z 0 [System] [MY-013602] [Server] Channel mysql_main configured to support TLS. Encrypted connections are now supported for this channel.
+orquideario-mysql    | 2026-07-28T23:46:37.757650Z 0 [Warning] [MY-011810] [Server] Insecure configuration for --pid-file: Location '/var/run/mysqld' in the path is accessible to all OS users. Consider choosing a different directory.
+orquideario-mysql    | 2026-07-28T23:46:37.789902Z 0 [System] [MY-011323] [Server] X Plugin ready for connections. Bind-address: '::' port: 33060, socket: /var/run/mysqld/mysqlx.sock
+orquideario-mysql    | 2026-07-28T23:46:37.790020Z 0 [System] [MY-010931] [Server] /usr/sbin/mysqld: ready for connections. Version: '8.4.11'  socket: '/var/run/mysqld/mysqld.sock'  port: 3306  MySQL Community Server - GPL.
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 1272, in _checkout
+orquideario-backend  |     fairy = _ConnectionRecord.checkout(pool)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+orquideario-backend  |     rec = pool._do_get()
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 178, in _do_get
+orquideario-backend  |     with util.safe_reraise():
+orquideario-backend  |          ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+orquideario-backend  |     raise exc_value.with_traceback(exc_tb)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 176, in _do_get
+orquideario-backend  |     return self._create_connection()
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 389, in _create_connection
+orquideario-backend  |     return _ConnectionRecord(self)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+orquideario-backend  |     self.__connect()
+orquideario-backend  |     ~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+orquideario-backend  |     with util.safe_reraise():
+orquideario-backend  |          ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+orquideario-backend  |     raise exc_value.with_traceback(exc_tb)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+orquideario-backend  |     self.dbapi_connection = connection = pool._invoke_creator(self)
+orquideario-backend  |                                          ~~~~~~~~~~~~~~~~~~~~^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 667, in connect
+orquideario-backend  |     return dialect.connect(*cargs_tup, **cparams)
+orquideario-backend  |            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 630, in connect
+orquideario-backend  |     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/pymysql/connections.py", line 372, in __init__
+orquideario-backend  |     self.connect()
+orquideario-backend  |     ~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/pymysql/connections.py", line 744, in connect
+orquideario-backend  |     raise exc
+orquideario-backend  | pymysql.err.OperationalError: (2003, "Can't connect to MySQL server on 'mysql' ([Errno 111] Connection refused)")
+orquideario-backend  | 
+orquideario-backend  | The above exception was the direct cause of the following exception:
+orquideario-backend  | 
+orquideario-backend  | Traceback (most recent call last):
+orquideario-backend  |   File "/usr/local/bin/flask", line 6, in <module>
+orquideario-backend  |     sys.exit(main())
+orquideario-backend  |              ~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/flask/cli.py", line 1131, in main
+orquideario-backend  |     cli.main()
+orquideario-backend  |     ~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 1490, in main
+orquideario-backend  |     rv = self.invoke(ctx)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 1970, in invoke
+orquideario-backend  |     return _process_result(sub_ctx.command.invoke(sub_ctx))
+orquideario-backend  |                            ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 1970, in invoke
+orquideario-backend  |     return _process_result(sub_ctx.command.invoke(sub_ctx))
+orquideario-backend  |                            ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 1353, in invoke
+orquideario-backend  |     return ctx.invoke(self.callback, **ctx.params)
+orquideario-backend  |            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 907, in invoke
+orquideario-backend  |     return callback(*args, **kwargs)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/decorators.py", line 34, in new_func
+orquideario-backend  |     return f(get_current_context(), *args, **kwargs)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/flask/cli.py", line 400, in decorator
+orquideario-backend  |     return ctx.invoke(f, *args, **kwargs)
+orquideario-backend  |            ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/click/core.py", line 907, in invoke
+orquideario-backend  |     return callback(*args, **kwargs)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/flask_migrate/cli.py", line 157, in upgrade
+orquideario-backend  |     _upgrade(directory or g.directory, revision, sql, tag, x_arg or g.x_arg)
+orquideario-backend  |     ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/flask_migrate/__init__.py", line 111, in wrapped
+orquideario-backend  |     f(*args, **kwargs)
+orquideario-backend  |     ~^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/flask_migrate/__init__.py", line 200, in upgrade
+orquideario-backend  |     command.upgrade(config, revision, sql=sql, tag=tag)
+orquideario-backend  |     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/alembic/command.py", line 490, in upgrade
+orquideario-backend  |     script.run_env()
+orquideario-backend  |     ~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/alembic/script/base.py", line 556, in run_env
+orquideario-backend  |     util.load_python_file(self.dir, "env.py")
+orquideario-backend  |     ~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/alembic/util/pyfiles.py", line 116, in load_python_file
+orquideario-backend  |     module = load_module_py(module_id, path)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/alembic/util/pyfiles.py", line 136, in load_module_py
+orquideario-backend  |     spec.loader.exec_module(module)  # type: ignore
+orquideario-backend  |     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^
+orquideario-backend  |   File "<frozen importlib._bootstrap_external>", line 1023, in exec_module
+orquideario-backend  |   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+orquideario-backend  |   File "/app/migrations/env.py", line 113, in <module>
+orquideario-backend  |     run_migrations_online()
+orquideario-backend  |     ~~~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/app/migrations/env.py", line 99, in run_migrations_online
+orquideario-backend  |     with connectable.connect() as connection:
+orquideario-backend  |          ~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 3295, in connect
+orquideario-backend  |     return self._connection_cls(self)
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 146, in __init__
+orquideario-backend  |     Connection._handle_dbapi_exception_noconnection(
+orquideario-backend  |     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+orquideario-backend  |         err, dialect, engine
+orquideario-backend  |         ^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |     )
+orquideario-backend  |     ^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 2450, in _handle_dbapi_exception_noconnection
+orquideario-backend  |     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 144, in __init__
+orquideario-backend  |     self._dbapi_connection = engine.raw_connection()
+orquideario-backend  |                              ~~~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/base.py", line 3319, in raw_connection
+orquideario-backend  |     return self.pool.connect()
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 448, in connect
+orquideario-backend  |     return _ConnectionFairy._checkout(self)
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 1272, in _checkout
+orquideario-backend  |     fairy = _ConnectionRecord.checkout(pool)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 712, in checkout
+orquideario-backend  |     rec = pool._do_get()
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 178, in _do_get
+orquideario-backend  |     with util.safe_reraise():
+orquideario-backend  |          ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+orquideario-backend  |     raise exc_value.with_traceback(exc_tb)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/impl.py", line 176, in _do_get
+orquideario-backend  |     return self._create_connection()
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 389, in _create_connection
+orquideario-backend  |     return _ConnectionRecord(self)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 674, in __init__
+orquideario-backend  |     self.__connect()
+orquideario-backend  |     ~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 900, in __connect
+orquideario-backend  |     with util.safe_reraise():
+orquideario-backend  |          ~~~~~~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/util/langhelpers.py", line 122, in __exit__
+orquideario-backend  |     raise exc_value.with_traceback(exc_tb)
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/pool/base.py", line 896, in __connect
+orquideario-backend  |     self.dbapi_connection = connection = pool._invoke_creator(self)
+orquideario-backend  |                                          ~~~~~~~~~~~~~~~~~~~~^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/create.py", line 667, in connect
+orquideario-backend  |     return dialect.connect(*cargs_tup, **cparams)
+orquideario-backend  |            ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/sqlalchemy/engine/default.py", line 630, in connect
+orquideario-backend  |     return self.loaded_dbapi.connect(*cargs, **cparams)  # type: ignore[no-any-return]  # NOQA: E501
+orquideario-backend  |            ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/pymysql/connections.py", line 372, in __init__
+orquideario-backend  |     self.connect()
+orquideario-backend  |     ~~~~~~~~~~~~^^
+orquideario-backend  |   File "/usr/local/lib/python3.13/site-packages/pymysql/connections.py", line 744, in connect
+orquideario-backend  |     raise exc
+orquideario-backend  | sqlalchemy.exc.OperationalError: (pymysql.err.OperationalError) (2003, "Can't connect to MySQL server on 'mysql' ([Errno 111] Connection refused)")
+orquideario-backend  | (Background on this error at: https://sqlalche.me/e/20/e3q8)
+orquideario-backend  | INFO  [alembic.runtime.migration] Context impl MySQLImpl.
+orquideario-backend  | INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+orquideario-backend  | INFO  [alembic.runtime.migration] Running upgrade  -> 41186e44bc1c, Esquema inicial del orquideario
+orquideario-backend  | Catálogos iniciales creados.
+orquideario-backend  | [2026-07-28 23:46:43 +0000] [1] [INFO] Starting gunicorn 23.0.0
+orquideario-backend  | [2026-07-28 23:46:43 +0000] [1] [INFO] Listening at: http://0.0.0.0:5000 (1)
+orquideario-backend  | [2026-07-28 23:46:43 +0000] [1] [INFO] Using worker: sync
+orquideario-backend  | [2026-07-28 23:46:43 +0000] [9] [INFO] Booting worker with pid: 9
+orquideario-backend  | [2026-07-28 23:46:43 +0000] [10] [INFO] Booting worker with pid: 10

@@ -1,0 +1,129 @@
+# Backend Flask
+
+API REST del Orquideario-MAS construida con Flask, SQLAlchemy,
+Flask-Migrate/Alembic y Flask-JWT-Extended.
+
+## Desarrollo local
+
+Desde la raíz del repositorio:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements-dev.txt
+```
+
+Configura la conexión y ejecuta las migraciones:
+
+```bash
+cd backend
+export MYSQL_HOST=127.0.0.1
+export MYSQL_USER=orquideario
+export MYSQL_PASSWORD='tu-clave'
+export FLASK_SECRET_KEY='una-clave-aleatoria-larga'
+export JWT_SECRET_KEY='otra-clave-aleatoria-larga'
+
+../.venv/bin/flask --app wsgi:app db upgrade
+../.venv/bin/flask --app wsgi:app seed
+../.venv/bin/flask --app wsgi:app create-admin
+../.venv/bin/flask --app wsgi:app run --debug
+```
+
+La API estará disponible en `http://127.0.0.1:5000/api`.
+
+## Pruebas
+
+Las pruebas usan SQLite en memoria y no modifican MySQL:
+
+```bash
+.venv/bin/python -m pytest backend
+```
+
+Para comprobar que los modelos no tienen cambios pendientes de migración:
+
+```bash
+cd backend
+../.venv/bin/flask --app wsgi:app db check
+```
+
+## Autenticación
+
+El inicio de sesión establece cookies JWT. La cookie de acceso es HTTP-only.
+Para peticiones `POST`, `PATCH`, `PUT` o `DELETE`, el frontend deberá leer la
+cookie `csrf_access_token` y enviarla en el encabezado `X-CSRF-TOKEN`.
+
+Ejemplo de inicio de sesión:
+
+```http
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "correo": "admin@orquideario.local",
+  "password": "contraseña"
+}
+```
+
+La autenticación ofrece:
+
+| Método | Ruta | Uso |
+|---|---|---|
+| `POST` | `/api/auth/login` | Iniciar sesión |
+| `POST` | `/api/auth/refresh` | Renovar el acceso |
+| `POST` | `/api/auth/logout` | Cerrar sesión |
+| `GET` | `/api/auth/me` | Consultar el usuario actual |
+| `GET` | `/api/auth/usuarios` | Listar usuarios; administrador |
+| `POST` | `/api/auth/usuarios` | Crear usuario; administrador |
+| `PATCH` | `/api/auth/usuarios/:id` | Modificar usuario; administrador |
+
+## API inicial
+
+Todas las rutas siguientes, excepto `/api/health`, requieren autenticación.
+Los roles `Administrador` y `Editor` pueden escribir; `Consulta` solo puede
+leer.
+
+| Recurso | Rutas disponibles |
+|---|---|
+| Salud | `GET /api/health` |
+| Géneros para formularios | `GET, POST /api/catalogo/generos`; `PATCH, DELETE /api/catalogo/generos/:id` |
+| Especies para formularios | `GET, POST /api/catalogo/especies`; `PATCH, DELETE /api/catalogo/especies/:id` |
+| Opciones y sugerencias internas | `GET /api/catalogo/opciones` |
+| Plantas | `GET, POST /api/plantas`; `GET, PATCH, DELETE /api/plantas/:id` |
+| Fotografías | `POST /api/plantas/imagenes`; `GET /api/archivos/plantas/:archivo` |
+| Siguiente código | `GET /api/codigos/siguiente/:recurso` |
+| Cruces | `GET, POST /api/cruces`; `GET, PATCH, DELETE /api/cruces/:id` |
+| Lotes | `GET, POST /api/lotes`; `GET, PATCH, DELETE /api/lotes/:id` |
+| Subcultivos | `GET, POST /api/subcultivos`; `GET, PATCH, DELETE /api/subcultivos/:id` |
+
+Los listados principales aceptan `page`, `per_page` y `q`. Las especies pueden
+filtrarse con `genero_id`, los lotes con `cruce_id`, las plantas con
+`lote_origen_id` y los subcultivos con `lote_id`. Aunque estas rutas conservan
+`catalogo` en su URL por compatibilidad, ya no existe una sección Catálogo en
+la interfaz: género y especie se crean desde el formulario de Planta.
+
+Los códigos de plantas, cruces y lotes se normalizan respectivamente como
+`PL-001`, `CR-001` y `LT-001`. La parte numérica puede elegirse manualmente; el
+endpoint de siguiente código ofrece una sugerencia. Una planta debe tener al
+menos género o nombre híbrido, por lo que el género es opcional para híbridos.
+
+Los cambios taxonómicos registran usuario y fechas de creación/modificación.
+No se elimina un taxón utilizado. Una especie sin plantas puede moverse a otro
+género; si tiene plantas, el movimiento se bloquea para evitar combinaciones
+incoherentes. Renombrar conserva las relaciones existentes.
+
+La API permite eliminar registros sin relaciones dependientes. Para proteger
+la genealogía, no permite eliminar una planta usada en cruces, un cruce con
+lotes, un lote que ya tenga plantas o subcultivos, ni un subcultivo utilizado
+como origen de una planta.
+
+## Migraciones
+
+Después de modificar modelos:
+
+```bash
+cd backend
+../.venv/bin/flask --app wsgi:app db migrate -m "Descripción del cambio"
+../.venv/bin/flask --app wsgi:app db upgrade
+../.venv/bin/flask --app wsgi:app db check
+```
+
+La migración generada debe revisarse antes de incorporarla al repositorio.
