@@ -156,6 +156,74 @@ def test_plant_rejects_subculture_from_a_different_lot(authenticated_client):
     assert "pertenece al lote" in response.json["error"]
 
 
+def test_cross_accepts_external_parents_and_preserves_genealogy(authenticated_client):
+    client = authenticated_client
+    genero, especie = _catalog(client)
+    registered_father = _plant(client, "PL-002", genero, especie)
+
+    cross = _post(
+        client,
+        "/api/cruces",
+        codigo=31,
+        madre_tipo="externo",
+        madre_externa={
+            "genero": "Laelia",
+            "especie": "anceps",
+            "cultivar": "Veitchiana",
+            "codigo": "COL-M-17",
+            "procedencia": "Colección invitada",
+            "descripcion": (
+                "Planta vigorosa; inflorescencia arqueada de 85 cm, "
+                "sépalos rosados y labelo púrpura con garganta amarilla."
+            ),
+        },
+        padre_tipo="planta",
+        planta_padre_id=registered_father["id"],
+        estado="Polinizado",
+    )
+    assert cross["codigo"] == "CR-031"
+    assert cross["planta_madre"] is None
+    assert cross["madre_externa"]["especie"] == "anceps"
+    assert cross["madre_resumen"]["tipo"] == "externo"
+    assert cross["padre_resumen"]["codigo"] == "PL-002"
+
+    lot = _post(
+        client,
+        "/api/lotes",
+        codigo=31,
+        cruce_id=cross["id"],
+        estado="En cultivo",
+    )
+    descendant = _plant(
+        client,
+        "PL-131",
+        genero,
+        especie,
+        tipo_origen="Lote in vitro",
+        lote_origen_id=lot["id"],
+    )
+    detail = client.get(f"/api/plantas/{descendant['id']}")
+    assert detail.status_code == 200
+    assert detail.json["progenitores_origen"]["madre"]["nombre"].startswith(
+        "Laelia anceps"
+    )
+    assert detail.json["progenitores_origen"]["padre"]["codigo"] == "PL-002"
+
+    invalid = client.post(
+        "/api/cruces",
+        json={
+            "codigo": 32,
+            "madre_tipo": "externo",
+            "madre_externa": {"procedencia": "Sin etiqueta"},
+            "padre_tipo": "planta",
+            "planta_padre_id": registered_father["id"],
+            "estado": "Planificado",
+        },
+    )
+    assert invalid.status_code == 400
+    assert "Describe el progenitor externo madre" in invalid.json["error"]
+
+
 def test_catalog_suggestions_use_existing_plant_values(authenticated_client):
     client = authenticated_client
     genero, especie = _catalog(client)
@@ -308,4 +376,35 @@ def test_update_and_safe_delete(authenticated_client):
 
     assert client.delete(f"/api/cruces/{cross['id']}").status_code == 204
     assert client.delete(f"/api/plantas/{mother['id']}").status_code == 204
+
+
+def test_audit_log_records_create_update_and_delete(authenticated_client):
+    client = authenticated_client
+    genero, especie = _catalog(client)
+    plant = _plant(client, "PL-001", genero, especie)
+
+    updated = client.patch(
+        f"/api/plantas/{plant['id']}",
+        json={"ubicacion": "Mesa norte"},
+    )
+    assert updated.status_code == 200
+    deleted = client.delete(f"/api/plantas/{plant['id']}")
+    assert deleted.status_code == 204
+
+    response = client.get("/api/bitacora?entidad=plantas")
+    assert response.status_code == 200
+    events = response.json["items"]
+    assert [event["accion"] for event in events] == [
+        "ELIMINAR",
+        "MODIFICAR",
+        "CREAR",
+    ]
+    assert events[0]["registro"] == "PL-001"
+    assert events[0]["cambios"]["codigo"]["anterior"] == "PL-001"
+    assert events[1]["cambios"]["ubicacion"] == {
+        "anterior": None,
+        "nuevo": "Mesa norte",
+    }
+    assert "password_hash" not in str(events)
+    assert events[1]["usuario"]["correo"] == "admin@orquideario.test"
 from io import BytesIO

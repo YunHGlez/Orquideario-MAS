@@ -14,10 +14,13 @@ Router.
 - Carga de fotografías con miniatura en el listado y vista ampliada en el detalle.
 - Progenitores de origen visibles en el listado de plantas.
 - Registro de plantas, cruces, lotes y subcultivos.
+- Selección independiente de progenitor registrado o externo para cada cruce.
+- Descripción botánica detallada de progenitores que no están en la colección.
 - Detalles relacionados de origen y participación genealógica.
 - Modificación y eliminación segura de registros.
 - Búsqueda y paginación.
 - Administración de usuarios según el rol.
+- Consulta administrativa de la bitácora de cambios.
 - Diseño adaptable para escritorio, tableta y teléfono.
 - Identidad gráfica del Orquideario Miguel Ángel Soto y portada Barkeria.
 

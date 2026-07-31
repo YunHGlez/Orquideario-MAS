@@ -16,14 +16,18 @@ export function Layout() {
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const active =
-    [...navigation, { to: "/usuarios", label: "Usuarios" }]
+    [...navigation, { to: "/bitacora", label: "Bitácora" }, { to: "/usuarios", label: "Usuarios" }]
       .find((item) =>
         item.end ? location.pathname === item.to : location.pathname.startsWith(item.to),
       )?.label || "Orquideario";
 
   const links =
     user?.rol === "Administrador"
-      ? [...navigation, { to: "/usuarios", label: "Usuarios", icon: "users" }]
+      ? [
+          ...navigation,
+          { to: "/bitacora", label: "Bitácora", icon: "history" },
+          { to: "/usuarios", label: "Usuarios", icon: "users" },
+        ]
       : navigation;
 
   return (

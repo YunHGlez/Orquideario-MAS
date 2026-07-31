@@ -36,17 +36,21 @@ export function Dashboard() {
       .catch((err) => setError(err.message));
   }, []);
 
+  const now = new Date();
   const date = new Intl.DateTimeFormat("es-MX", {
     weekday: "long",
     day: "numeric",
     month: "long",
-  }).format(new Date());
+  }).format(now);
+  const hour = now.getHours();
+  const greeting =
+    hour < 12 ? "Buenos días" : hour < 19 ? "Buenas tardes" : "Buenas noches";
 
   return (
     <>
       <PageHeader
         eyebrow={date}
-        title={`Buenos días, ${user?.nombre?.split(" ")[0]}`}
+        title={`${greeting}, ${user?.nombre?.split(" ")[0] || "Usuario"}`}
         description="Una mirada al estado actual de los cultivos del orquideario."
       />
       <Notice>{error}</Notice>

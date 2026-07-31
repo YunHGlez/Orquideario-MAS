@@ -24,6 +24,23 @@ CREATE TABLE usuarios (
     FOREIGN KEY (rol_id) REFERENCES roles(id)
 ) ENGINE=InnoDB;
 
+CREATE TABLE bitacora (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    entidad VARCHAR(50) NOT NULL,
+    registro_id INT,
+    registro VARCHAR(150),
+    accion VARCHAR(20) NOT NULL,
+    cambios TEXT NOT NULL,
+    usuario_id INT,
+    fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    INDEX ix_bitacora_entidad (entidad),
+    INDEX ix_bitacora_registro_id (registro_id),
+    INDEX ix_bitacora_accion (accion),
+    INDEX ix_bitacora_usuario_id (usuario_id),
+    INDEX ix_bitacora_fecha (fecha)
+) ENGINE=InnoDB;
+
 CREATE TABLE generos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL UNIQUE,
@@ -80,8 +97,22 @@ CREATE TABLE plantas (
 CREATE TABLE cruces (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(50) NOT NULL UNIQUE,
-    planta_madre_id INT NOT NULL,
-    planta_padre_id INT NOT NULL,
+    planta_madre_id INT NULL,
+    planta_padre_id INT NULL,
+    madre_externa_genero VARCHAR(100),
+    madre_externa_especie VARCHAR(100),
+    madre_externa_hibrido VARCHAR(180),
+    madre_externa_cultivar VARCHAR(150),
+    madre_externa_codigo VARCHAR(100),
+    madre_externa_procedencia VARCHAR(200),
+    madre_externa_descripcion TEXT,
+    padre_externo_genero VARCHAR(100),
+    padre_externo_especie VARCHAR(100),
+    padre_externo_hibrido VARCHAR(180),
+    padre_externo_cultivar VARCHAR(150),
+    padre_externo_codigo VARCHAR(100),
+    padre_externo_procedencia VARCHAR(200),
+    padre_externo_descripcion TEXT,
     fecha_polinizacion DATE,
     fecha_cosecha_capsula DATE,
     estado VARCHAR(50) NOT NULL,

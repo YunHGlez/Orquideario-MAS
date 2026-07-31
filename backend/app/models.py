@@ -65,6 +65,39 @@ class Usuario(TimestampMixin, db.Model):
         }
 
 
+class Bitacora(db.Model):
+    __tablename__ = "bitacora"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entidad: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    registro_id: Mapped[int | None] = mapped_column(index=True)
+    registro: Mapped[str | None] = mapped_column(String(150))
+    accion: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    cambios: Mapped[str] = mapped_column(Text, nullable=False)
+    usuario_id: Mapped[int | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    fecha: Mapped[datetime] = mapped_column(
+        DateTime, nullable=False, server_default=func.now(), index=True
+    )
+
+    usuario: Mapped[Usuario | None] = relationship()
+
+    def to_dict(self) -> dict:
+        import json
+
+        return {
+            "id": self.id,
+            "entidad": self.entidad,
+            "registro_id": self.registro_id,
+            "registro": self.registro,
+            "accion": self.accion,
+            "cambios": json.loads(self.cambios),
+            "usuario": self.usuario.to_dict() if self.usuario else None,
+            "fecha": self.fecha.isoformat(),
+        }
+
+
 class Genero(AuditMixin, db.Model):
     __tablename__ = "generos"
 
@@ -173,14 +206,8 @@ class Planta(AuditMixin, db.Model):
         cruce_origen = self.lote_origen.cruce if self.lote_origen else None
         data["progenitores_origen"] = (
             {
-                "madre": {
-                    "id": cruce_origen.planta_madre.id,
-                    "codigo": cruce_origen.planta_madre.codigo,
-                },
-                "padre": {
-                    "id": cruce_origen.planta_padre.id,
-                    "codigo": cruce_origen.planta_padre.codigo,
-                },
+                "madre": cruce_origen.progenitor_resumen("madre"),
+                "padre": cruce_origen.progenitor_resumen("padre"),
             }
             if cruce_origen
             else None
@@ -214,31 +241,85 @@ class Cruce(AuditMixin, db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     codigo: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    planta_madre_id: Mapped[int] = mapped_column(
-        ForeignKey("plantas.id", ondelete="RESTRICT"), nullable=False
+    planta_madre_id: Mapped[int | None] = mapped_column(
+        ForeignKey("plantas.id", ondelete="RESTRICT"), nullable=True
     )
-    planta_padre_id: Mapped[int] = mapped_column(
-        ForeignKey("plantas.id", ondelete="RESTRICT"), nullable=False
+    planta_padre_id: Mapped[int | None] = mapped_column(
+        ForeignKey("plantas.id", ondelete="RESTRICT"), nullable=True
     )
+    madre_externa_genero: Mapped[str | None] = mapped_column(String(100))
+    madre_externa_especie: Mapped[str | None] = mapped_column(String(100))
+    madre_externa_hibrido: Mapped[str | None] = mapped_column(String(180))
+    madre_externa_cultivar: Mapped[str | None] = mapped_column(String(150))
+    madre_externa_codigo: Mapped[str | None] = mapped_column(String(100))
+    madre_externa_procedencia: Mapped[str | None] = mapped_column(String(200))
+    madre_externa_descripcion: Mapped[str | None] = mapped_column(Text)
+    padre_externo_genero: Mapped[str | None] = mapped_column(String(100))
+    padre_externo_especie: Mapped[str | None] = mapped_column(String(100))
+    padre_externo_hibrido: Mapped[str | None] = mapped_column(String(180))
+    padre_externo_cultivar: Mapped[str | None] = mapped_column(String(150))
+    padre_externo_codigo: Mapped[str | None] = mapped_column(String(100))
+    padre_externo_procedencia: Mapped[str | None] = mapped_column(String(200))
+    padre_externo_descripcion: Mapped[str | None] = mapped_column(Text)
     fecha_polinizacion: Mapped[date | None] = mapped_column(Date)
     fecha_cosecha_capsula: Mapped[date | None] = mapped_column(Date)
     estado: Mapped[str] = mapped_column(String(50), nullable=False)
     observaciones: Mapped[str | None] = mapped_column(Text)
 
-    planta_madre: Mapped[Planta] = relationship(
+    planta_madre: Mapped[Planta | None] = relationship(
         back_populates="cruces_como_madre", foreign_keys=[planta_madre_id]
     )
-    planta_padre: Mapped[Planta] = relationship(
+    planta_padre: Mapped[Planta | None] = relationship(
         back_populates="cruces_como_padre", foreign_keys=[planta_padre_id]
     )
     lotes: Mapped[list[Lote]] = relationship(back_populates="cruce")
+
+    def progenitor_externo(self, role: str) -> dict | None:
+        prefix = "madre_externa" if role == "madre" else "padre_externo"
+        data = {
+            "genero": getattr(self, f"{prefix}_genero"),
+            "especie": getattr(self, f"{prefix}_especie"),
+            "hibrido": getattr(self, f"{prefix}_hibrido"),
+            "cultivar": getattr(self, f"{prefix}_cultivar"),
+            "codigo": getattr(self, f"{prefix}_codigo"),
+            "procedencia": getattr(self, f"{prefix}_procedencia"),
+            "descripcion": getattr(self, f"{prefix}_descripcion"),
+        }
+        return data if any(data.values()) else None
+
+    def progenitor_resumen(self, role: str) -> dict:
+        plant = self.planta_madre if role == "madre" else self.planta_padre
+        if plant:
+            return {"tipo": "planta", "id": plant.id, "codigo": plant.codigo}
+        external = self.progenitor_externo(role)
+        parts = [
+            external.get("genero") if external else None,
+            external.get("especie") if external else None,
+            external.get("hibrido") if external else None,
+            external.get("cultivar") if external else None,
+        ]
+        return {
+            "tipo": "externo",
+            "id": None,
+            "codigo": external.get("codigo") if external else None,
+            "nombre": " ".join(part for part in parts if part)
+            or (external.get("descripcion") if external else "No especificado"),
+        }
 
     def to_dict(self, detail: bool = False) -> dict:
         data = {
             "id": self.id,
             "codigo": self.codigo,
-            "planta_madre": self.planta_madre.to_dict(),
-            "planta_padre": self.planta_padre.to_dict(),
+            "planta_madre": self.planta_madre.to_dict()
+            if self.planta_madre
+            else None,
+            "planta_padre": self.planta_padre.to_dict()
+            if self.planta_padre
+            else None,
+            "madre_externa": self.progenitor_externo("madre"),
+            "padre_externo": self.progenitor_externo("padre"),
+            "madre_resumen": self.progenitor_resumen("madre"),
+            "padre_resumen": self.progenitor_resumen("padre"),
             "fecha_polinizacion": self.fecha_polinizacion.isoformat()
             if self.fecha_polinizacion
             else None,

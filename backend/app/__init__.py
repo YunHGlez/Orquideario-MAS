@@ -14,12 +14,14 @@ def create_app(config_object=Config) -> Flask:
     register_jwt_handlers()
 
     from . import models  # noqa: F401
+    from .audit import register_audit_listeners
     from .api import api_bp
     from .auth import auth_bp
     from .cli import register_commands
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(api_bp, url_prefix="/api")
+    register_audit_listeners()
     register_commands(app)
     register_error_handlers(app)
 

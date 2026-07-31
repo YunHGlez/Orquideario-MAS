@@ -1,0 +1,1206 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{verbatim}
+
+\geometry{top=2.25cm,bottom=2.3cm,left=2.35cm,right=2.35cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.62em}
+\setlength{\headheight}{14pt}
+\setlength{\emergencystretch}{3em}
+\setlist[itemize]{label=$\bullet$,leftmargin=1.6em,itemsep=0.22em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=0.3em}
+
+\definecolor{VerdeAMO}{HTML}{1D4C3C}
+\definecolor{MagentaAMO}{HTML}{A82391}
+\definecolor{GrisCodigo}{HTML}{F2F2ED}
+\definecolor{GrisTexto}{HTML}{4D5A54}
+\definecolor{RojoAlerta}{HTML}{9B3A32}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=VerdeAMO,
+  urlcolor=MagentaAMO,
+  pdftitle={Guía para desarrolladores de Orquideario-MAS},
+  pdfauthor={Orquideario Miguel Ángel Soto, FC UNAM}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{VerdeAMO}{Orquideario-MAS}}
+\fancyhead[R]{Guía para desarrolladores}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\contentsname}{Contenido}
+\renewcommand{\today}{29 de julio de 2026}
+
+\newcommand{\sistema}{\textbf{Orquideario-MAS}}
+\newcommand{\archivo}[1]{\path{#1}}
+\newcommand{\variable}[1]{\path{#1}}
+\newcommand{\ruta}[1]{\path{#1}}
+\newcommand{\metodo}[1]{\texttt{#1}}
+\newcommand{\alerta}[1]{\textcolor{RojoAlerta}{\textbf{#1}}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+  \IfFileExists{frontend/public/assets/logo-amo-completo.png}{
+    \includegraphics[width=0.68\textwidth]{frontend/public/assets/logo-amo-completo.png}
+  }{
+    {\Huge\bfseries\textcolor{MagentaAMO}{Orquideario Miguel Ángel Soto}\par}
+    \vspace{0.4cm}
+    {\Large Facultad de Ciencias, UNAM\par}
+  }
+
+  \vfill
+  {\Huge\bfseries\textcolor{VerdeAMO}{Guía para desarrolladores}\par}
+  \vspace{0.5cm}
+  {\LARGE Orquideario-MAS\par}
+  \vspace{0.8cm}
+  {\large Arquitectura, desarrollo, operación y mantenimiento\par}
+  \vfill
+  {\large Versión del documento: \today\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Propósito y alcance}
+
+Esta guía explica la arquitectura y el mantenimiento de \sistema{}. Está
+dirigida a desarrolladores, administradores de sistemas y responsables técnicos
+que deban:
+
+\begin{itemize}
+  \item levantar el proyecto en desarrollo o producción;
+  \item modificar el modelo de datos y crear migraciones;
+  \item ampliar la API Flask o la interfaz React;
+  \item diagnosticar fallos mediante logs y pruebas;
+  \item administrar MySQL, imágenes y volúmenes Docker;
+  \item preparar respaldos, actualizaciones y despliegues futuros.
+\end{itemize}
+
+La guía describe el estado real del repositorio al 29 de julio de 2026. Antes
+de una modificación importante, debe compararse con el código y actualizarse.
+
+\section{Resumen de arquitectura}
+
+\subsection{Componentes}
+
+La aplicación se distribuye en tres servicios:
+
+\begin{center}
+\begin{tabular}{c@{\quad$\longrightarrow$\quad}c@{\quad$\longrightarrow$\quad}c}
+  Navegador & Nginx + React & Flask + SQLAlchemy \\
+             & puerto 8080  & puerto interno 5000 \\
+\end{tabular}
+
+\vspace{0.6em}
+
+\begin{tabular}{c}
+  Flask + SQLAlchemy $\longrightarrow$ MySQL 8.4 \\
+  \hspace{5.8cm} puerto interno 3306
+\end{tabular}
+\end{center}
+
+\begin{description}[style=nextline,leftmargin=1em]
+  \item[MySQL]
+  Almacena usuarios, taxonomía, plantas, cruces, lotes, subcultivos y datos de
+  auditoría. Los datos persisten en el volumen \archivo{mysql_data}.
+
+  \item[Backend Flask]
+  Expone la API REST bajo \ruta{/api}, aplica reglas de negocio, autentica
+  usuarios, ejecuta migraciones y guarda fotografías en
+  \archivo{/app/uploads}. Las imágenes persisten en \archivo{plant_images}.
+
+  \item[Frontend React]
+  Es una aplicación de página única construida con Vite. En producción, Nginx
+  sirve los archivos estáticos y reenvía \ruta{/api/} al backend.
+\end{description}
+
+\subsection{Flujo de una petición}
+
+\begin{enumerate}
+  \item React llama una ruta relativa, por ejemplo \ruta{/api/plantas}.
+  \item Nginx recibe la solicitud en el mismo origen del frontend.
+  \item Las rutas \ruta{/api/} se reenvían al servicio Docker \archivo{backend}.
+  \item Flask valida JWT, CSRF, rol, JSON y reglas del dominio.
+  \item SQLAlchemy ejecuta la consulta sobre MySQL mediante PyMySQL.
+  \item Flask devuelve JSON; React actualiza el estado visual.
+\end{enumerate}
+
+Este diseño evita configurar CORS en la instalación estándar, ya que frontend y
+API comparten origen desde la perspectiva del navegador.
+
+\section{Estructura del repositorio}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.34\textwidth}
+                  >{\raggedright\arraybackslash}p{0.56\textwidth}}
+  \toprule
+  Ruta & Responsabilidad \\
+  \midrule
+  \endhead
+  \archivo{compose.yaml} &
+  Orquestación de MySQL, backend, frontend, healthchecks y volúmenes. \\
+  \archivo{Dockerfile} &
+  Imagen local de MySQL basada en MySQL 8.4. \\
+  \archivo{.env} &
+  Secretos y puertos de la instalación local. Nunca debe versionarse. \\
+  \archivo{.env.example} &
+  Plantilla de variables. Debe contener únicamente valores ficticios. \\
+  \archivo{backend/app/models.py} &
+  Modelos y relaciones SQLAlchemy. \\
+  \archivo{backend/app/api.py} &
+  API del dominio, validaciones, imágenes y serialización. \\
+  \archivo{backend/app/auth.py} &
+  Login, cookies JWT, roles y administración de usuarios. \\
+  \archivo{backend/app/config.py} &
+  Configuración por variables de entorno. \\
+  \archivo{backend/app/cli.py} &
+  Comandos \archivo{seed} y \archivo{create-admin}. \\
+  \archivo{backend/migrations/} &
+  Historial Alembic/Flask-Migrate; fuente oficial del esquema. \\
+  \archivo{backend/tests/} &
+  Pruebas de API, autenticación, migraciones y espera de MySQL. \\
+  \archivo{frontend/src/App.jsx} &
+  Árbol de rutas React y protección de páginas. \\
+  \archivo{frontend/src/api/client.js} &
+  Cliente HTTP, CSRF, cookies y renovación de sesión. \\
+  \archivo{frontend/src/context/AuthContext.jsx} &
+  Estado de sesión y cálculo de permisos del frontend. \\
+  \archivo{frontend/src/pages/} &
+  Pantallas funcionales del sistema. \\
+  \archivo{frontend/src/components/} &
+  Layout, controles reutilizables, iconos y logotipos. \\
+  \archivo{frontend/src/styles.css} &
+  Sistema visual y comportamiento adaptable. \\
+  \archivo{frontend/public/assets/} &
+  Logotipos AMO y portada Barkeria. \\
+  \archivo{frontend/nginx.conf} &
+  Servidor estático, fallback SPA y proxy de API. \\
+  \archivo{orquideaDDL.sql} &
+  Referencia legible del esquema; no sustituye las migraciones. \\
+  \bottomrule
+\end{longtable}
+
+\section{Dependencias}
+
+\subsection{Backend}
+
+La imagen utiliza Python 3.13. Las restricciones están en
+\archivo{backend/requirements.txt}.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.32\textwidth}
+                  >{\raggedright\arraybackslash}p{0.58\textwidth}}
+  \toprule
+  Dependencia & Uso \\
+  \midrule
+  \endhead
+  Flask 3.1--3.x & Aplicación web, blueprints y manejo de solicitudes. \\
+  Flask-SQLAlchemy 3.1--3.x & Integración ORM y sesión de base de datos. \\
+  Flask-Migrate 4.1--4.x & Comandos de migración sobre Alembic. \\
+  Flask-JWT-Extended 4.7--4.x & Cookies JWT, refresh y protección CSRF. \\
+  PyMySQL 1.1--1.x & Driver MySQL para SQLAlchemy. \\
+  cryptography 45--46.x & Soporte criptográfico requerido por conexiones y autenticación. \\
+  gunicorn 23.x & Servidor WSGI de producción. \\
+  pytest 8.4--9.x & Pruebas del backend. \\
+  pytest-cov 6.2--7.x & Cobertura de pruebas. \\
+  \bottomrule
+\end{longtable}
+
+Instalación local:
+
+\begin{verbatim}
+cd /home/yun/Documents/Orquideario-MAS
+python3 -m venv .venv
+.venv/bin/pip install -r backend/requirements-dev.txt
+\end{verbatim}
+
+\subsection{Frontend}
+
+La construcción Docker utiliza Node 22 Alpine. Las versiones se definen en
+\archivo{frontend/package.json} y se fijan en
+\archivo{frontend/package-lock.json}.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.3\textwidth}
+                  >{\raggedright\arraybackslash}p{0.6\textwidth}}
+  \toprule
+  Dependencia & Uso \\
+  \midrule
+  \endhead
+  React 19.2 & Componentes y estado de interfaz. \\
+  React DOM 19.2 & Renderizado en navegador. \\
+  React Router 8 & Rutas, navegación y redirecciones. \\
+  Vite 8.1 & Desarrollo y compilación de producción. \\
+  Vitest 4 & Pruebas unitarias. \\
+  jsdom 28 & DOM simulado para pruebas. \\
+  plugin-react 6 & Transformación JSX y soporte React en Vite. \\
+  \bottomrule
+\end{longtable}
+
+\begin{verbatim}
+cd frontend
+npm ci
+npm run dev
+\end{verbatim}
+
+Use \archivo{npm ci} en integración continua y construcciones reproducibles.
+Use \archivo{npm install} solo cuando se pretenda actualizar el lockfile.
+
+\section{Configuración por variables de entorno}
+
+El archivo \archivo{.env} es leído por Docker Compose. No debe enviarse por
+correo, adjuntarse a tickets ni almacenarse en Git.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.31\textwidth}
+                  >{\raggedright\arraybackslash}p{0.59\textwidth}}
+  \toprule
+  Variable & Descripción \\
+  \midrule
+  \endhead
+  \variable{MYSQL_ROOT_PASSWORD} & Clave administrativa de MySQL. \\
+  \variable{MYSQL_USER} & Usuario de aplicación; por defecto, orquideario. \\
+  \variable{MYSQL_PASSWORD} & Clave del usuario de aplicación. \\
+  \variable{MYSQL_PORT} & Puerto MySQL publicado en el host. \\
+  \variable{FLASK_SECRET_KEY} & Firma y seguridad general de Flask. \\
+  \variable{JWT_SECRET_KEY} & Firma de tokens JWT; debe ser larga y aleatoria. \\
+  \variable{COOKIE_SECURE} & Debe ser \archivo{true} cuando se use HTTPS. \\
+  \variable{MAX_UPLOAD_MB} & Tamaño máximo de fotografía; valor usual: 8. \\
+  \variable{BACKEND_PORT} & Puerto opcional para acceso directo a Flask. \\
+  \variable{FRONTEND_PORT} & Puerto público de Nginx; valor usual: 8080. \\
+  \variable{JWT_ACCESS_MINUTES} & Duración del token de acceso; por defecto 30. \\
+  \variable{JWT_REFRESH_DAYS} & Duración del token refresh; por defecto 7 días. \\
+  \variable{GUNICORN_WORKERS} & Número de procesos Gunicorn; por defecto 2. \\
+  \bottomrule
+\end{longtable}
+
+\alerta{Importante:} revise \archivo{.env.example} antes de publicar el
+repositorio. La plantilla debe usar contraseñas claramente ficticias, nunca
+credenciales activas.
+
+Generación de secretos:
+
+\begin{verbatim}
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+\end{verbatim}
+
+\section{Docker y ciclo de arranque}
+
+\subsection{Servicios}
+
+\begin{description}[style=nextline,leftmargin=1em]
+  \item[\archivo{mysql}]
+  Construye la imagen local desde el Dockerfile raíz basado en MySQL 8.4.
+  Publica el puerto configurable y monta \archivo{mysql_data}.
+
+  \item[\archivo{backend}]
+  Construye desde \archivo{backend/Dockerfile} con Python 3.13 slim. Monta
+  \archivo{plant_images} en \archivo{/app/uploads}.
+
+  \item[\archivo{frontend}]
+  Realiza una construcción multietapa: Node compila React y Nginx 1.29 sirve
+  \archivo{dist}.
+\end{description}
+
+\subsection{Secuencia del backend}
+
+\archivo{backend/entrypoint.sh} ejecuta:
+
+\begin{enumerate}
+  \item \archivo{wait_for_db.py}, que intenta conectar a MySQL por TCP;
+  \item \archivo{flask db upgrade}, que aplica migraciones pendientes;
+  \item \archivo{flask seed}, que garantiza los roles iniciales;
+  \item Gunicorn enlazado en \archivo{0.0.0.0:5000}.
+\end{enumerate}
+
+Esta espera evita el error clásico ``Connection refused'' durante la
+inicialización de MySQL. Compose también condiciona el backend al healthcheck de
+MySQL, y el frontend al healthcheck del backend.
+
+\subsection{Comandos diarios}
+
+\begin{verbatim}
+docker compose up --build -d
+docker compose ps
+docker compose logs -f
+docker compose stop
+docker compose start
+docker compose down
+\end{verbatim}
+
+\archivo{docker compose down} elimina contenedores y red, pero conserva
+volúmenes. \alerta{No ejecute} \archivo{docker compose down -v} salvo que se
+pretenda eliminar permanentemente la base de datos y las fotografías.
+
+\subsection{Reconstrucción selectiva}
+
+\begin{verbatim}
+docker compose build backend
+docker compose up -d backend
+
+docker compose build frontend
+docker compose up -d frontend
+\end{verbatim}
+
+Después de cambiar dependencias, Dockerfiles o archivos copiados en la imagen,
+siempre debe reconstruirse el servicio afectado.
+
+\section{Backend Flask}
+
+\subsection{Application factory}
+
+\archivo{backend/app/__init__.py} implementa el patrón application factory:
+
+\begin{itemize}
+  \item crea Flask;
+  \item carga \archivo{Config};
+  \item inicializa SQLAlchemy, Migrate y JWT;
+  \item registra blueprints de autenticación y API;
+  \item registra comandos CLI y manejadores de error.
+\end{itemize}
+
+\archivo{backend/wsgi.py} expone la instancia utilizada por Flask CLI y
+Gunicorn.
+
+\subsection{Sesión y commits}
+
+SQLAlchemy administra una sesión por contexto de solicitud. Las funciones
+auxiliares de \archivo{api.py} centralizan:
+
+\begin{itemize}
+  \item validación de JSON y campos obligatorios;
+  \item conversión de fechas ISO;
+  \item enteros no negativos;
+  \item paginación;
+  \item auditoría de creación y modificación;
+  \item commit, rollback y conflictos de integridad;
+  \item eliminación protegida.
+\end{itemize}
+
+Al añadir una ruta de escritura, capture \archivo{IntegrityError}, haga rollback
+y devuelva un mensaje 409 comprensible. Evite modificar un modelo antes de
+ejecutar consultas de validación: SQLAlchemy puede realizar \emph{autoflush} y
+producir una escritura prematura. El patrón correcto es:
+
+\begin{enumerate}
+  \item calcular y validar valores;
+  \item consultar duplicados;
+  \item asignar al modelo;
+  \item registrar auditoría;
+  \item confirmar la transacción.
+\end{enumerate}
+
+\subsection{Autenticación, JWT y CSRF}
+
+El login crea dos cookies:
+
+\begin{itemize}
+  \item token de acceso de corta duración;
+  \item token refresh de mayor duración.
+\end{itemize}
+
+Las cookies JWT son HTTP-only. Flask-JWT-Extended crea cookies CSRF legibles
+desde JavaScript. Para \metodo{POST}, \metodo{PATCH}, \metodo{PUT} y
+\metodo{DELETE}, el cliente envía \archivo{X-CSRF-TOKEN}.
+
+\archivo{frontend/src/api/client.js}:
+
+\begin{enumerate}
+  \item incluye cookies con \archivo{credentials: include};
+  \item agrega el encabezado CSRF;
+  \item interpreta errores JSON;
+  \item ante 401 intenta una sola renovación;
+  \item repite la petición original si el refresh funciona.
+\end{enumerate}
+
+Los decoradores de backend son:
+
+\begin{itemize}
+  \item \archivo{@jwt_required()} para lectura autenticada;
+  \item \archivo{@roles_required("Administrador", "Editor")} para escritura;
+  \item \archivo{@roles_required("Administrador")} para usuarios.
+\end{itemize}
+
+En producción con HTTPS, configure \variable{COOKIE_SECURE=true}. El proxy
+frontal debe preservar \archivo{X-Forwarded-Proto}.
+
+\section{Modelo de datos}
+
+\subsection{Entidades}
+
+\begin{description}[style=nextline,leftmargin=1em]
+  \item[Usuario y Rol]
+  Controlan acceso. Los roles iniciales son Administrador, Editor y Consulta.
+
+  \item[Género y Especie]
+  Taxonomía normalizada. Ambos conservan auditoría. Una especie pertenece a un
+  género y es única dentro de él.
+
+  \item[Planta]
+  Individuo único. Puede tener género/especie, nombre híbrido, cultivar,
+  fotografía, lote y subcultivo de origen. El género es opcional si existe un
+  nombre híbrido.
+
+  \item[Cruce]
+  Evento con dos roles de progenitor. Cada rol apunta a una planta registrada o
+  conserva una referencia externa estructurada con taxonomía, cultivar, código,
+  procedencia y descripción botánica.
+
+  \item[Lote]
+  Unidad de producción generada por un cruce.
+
+  \item[Subcultivo]
+  Transferencia cronológica dentro de un lote. Su número es único por lote.
+\end{description}
+
+\subsection{Relaciones}
+
+\begin{center}
+\begin{tabular}{rcl}
+  Planta & $1 \longleftarrow$ & Cruce como madre \\
+  Planta & $1 \longleftarrow$ & Cruce como padre \\
+  Cruce & $1 \longrightarrow N$ & Lotes \\
+  Lote & $1 \longrightarrow N$ & Subcultivos \\
+  Lote & $1 \longrightarrow N$ & Plantas originadas \\
+  Subcultivo & $1 \longrightarrow N$ & Plantas originadas \\
+\end{tabular}
+\end{center}
+
+\subsection{Reglas relevantes}
+
+\begin{itemize}
+  \item Los códigos se normalizan como \archivo{PL-001},
+  \archivo{CR-001} y \archivo{LT-001}.
+  \item Una planta debe tener género o nombre híbrido.
+  \item Una especie seleccionada debe pertenecer al género de la planta.
+  \item Cada rol de un cruce debe usar una sola fuente: planta registrada o
+  progenitor externo.
+  \item Un progenitor externo requiere al menos género, especie, híbrido o
+  descripción.
+  \item Un subcultivo de origen determina el lote de origen.
+  \item No se elimina una planta usada en cruces.
+  \item No se elimina un cruce con lotes.
+  \item No se elimina un lote con plantas o subcultivos.
+  \item No se elimina un subcultivo que originó plantas.
+  \item No se elimina taxonomía en uso.
+  \item Una especie con plantas no puede moverse a otro género.
+\end{itemize}
+
+\subsection{Auditoría}
+
+\archivo{AuditMixin} agrega:
+
+\begin{itemize}
+  \item \archivo{creado_por};
+  \item \archivo{modificado_por};
+  \item \archivo{fecha_creacion};
+  \item \archivo{fecha_modificacion}.
+\end{itemize}
+
+Las referencias de usuario usan \archivo{ON DELETE SET NULL} para no impedir la
+conservación del registro si un usuario deja de existir.
+
+\section{Migraciones de base de datos}
+
+\subsection{Fuente oficial}
+
+El esquema oficial es la cadena Alembic en
+\archivo{backend/migrations/versions}. \archivo{orquideaDDL.sql} es solamente
+una referencia humana.
+
+El historial actual incluye:
+
+\begin{enumerate}
+  \item esquema experimental inicial;
+  \item conversión de Progenitor/Ejemplar al dominio Planta/Cruce/Lote/Subcultivo;
+  \item subcultivo opcional de origen en plantas;
+  \item género opcional para híbridos;
+  \item auditoría de géneros y especies.
+  \item bitácora automática de altas, modificaciones y eliminaciones.
+\end{enumerate}
+
+\subsection{Crear una migración}
+
+\begin{verbatim}
+cd backend
+../.venv/bin/flask --app wsgi:app db migrate \
+  -m "Describe el cambio"
+\end{verbatim}
+
+Revise manualmente el archivo generado. Alembic no siempre comprende:
+
+\begin{itemize}
+  \item conversiones de datos;
+  \item orden de llaves foráneas;
+  \item renombrados frente a eliminación/creación;
+  \item restricciones cíclicas;
+  \item diferencias entre SQLite y MySQL.
+\end{itemize}
+
+\subsection{Aplicar y verificar}
+
+\begin{verbatim}
+cd backend
+../.venv/bin/flask --app wsgi:app db upgrade
+../.venv/bin/flask --app wsgi:app db current
+../.venv/bin/flask --app wsgi:app db check
+\end{verbatim}
+
+En Docker:
+
+\begin{verbatim}
+docker compose exec backend flask --app wsgi:app db current
+docker compose exec backend flask --app wsgi:app db check
+\end{verbatim}
+
+Antes de una migración destructiva en producción:
+
+\begin{enumerate}
+  \item haga respaldo de base e imágenes;
+  \item pruebe la migración sobre una copia;
+  \item documente tiempo estimado e incompatibilidades;
+  \item prepare un procedimiento de recuperación;
+  \item no edite a mano una revisión ya aplicada.
+\end{enumerate}
+
+\section{API REST}
+
+\subsection{Convenciones}
+
+\begin{itemize}
+  \item Base: \ruta{/api}.
+  \item Formato habitual: JSON UTF-8.
+  \item Fechas: \archivo{AAAA-MM-DD}.
+  \item Listados: \archivo{page}, \archivo{per_page} y \archivo{q}.
+  \item Creación exitosa: HTTP 201.
+  \item Actualización exitosa: HTTP 200.
+  \item Eliminación exitosa: HTTP 204.
+  \item Validación: HTTP 400.
+  \item Sin sesión: HTTP 401.
+  \item Sin permisos: HTTP 403.
+  \item No encontrado: HTTP 404.
+  \item Conflicto de relaciones o duplicados: HTTP 409.
+\end{itemize}
+
+\subsection{Rutas principales}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}
+                  >{\raggedright\arraybackslash}p{0.39\textwidth}
+                  >{\raggedright\arraybackslash}p{0.27\textwidth}}
+  \toprule
+  Método & Ruta & Función \\
+  \midrule
+  \endhead
+  GET & \ruta{/api/health} & Salud pública. \\
+  GET & \ruta{/api/bitacora} & Historial; solo Administrador. \\
+  POST & \ruta{/api/auth/login} & Iniciar sesión. \\
+  POST & \ruta{/api/auth/refresh} & Renovar acceso. \\
+  POST & \ruta{/api/auth/logout} & Cerrar sesión. \\
+  GET & \ruta{/api/auth/me} & Usuario actual. \\
+  GET/POST & \ruta{/api/auth/usuarios} & Listar/crear usuarios. \\
+  PATCH & \ruta{/api/auth/usuarios/:id} & Modificar usuario. \\
+  GET/POST & \ruta{/api/catalogo/generos} & Listar/crear géneros. \\
+  PATCH/DELETE & \ruta{/api/catalogo/generos/:id} & Modificar/eliminar género. \\
+  GET/POST & \ruta{/api/catalogo/especies} & Listar/crear especies. \\
+  PATCH/DELETE & \ruta{/api/catalogo/especies/:id} & Modificar/eliminar especie. \\
+  GET & \ruta{/api/catalogo/opciones} & Estados y sugerencias. \\
+  GET & \ruta{/api/codigos/siguiente/:recurso} & Siguiente código sugerido. \\
+  GET/POST & \ruta{/api/plantas} & Listar/crear plantas. \\
+  \shortstack[l]{GET/PATCH/\\DELETE} & \ruta{/api/plantas/:id} & Detalle y mantenimiento. \\
+  POST & \ruta{/api/plantas/imagenes} & Cargar fotografía. \\
+  GET & \ruta{/api/archivos/plantas/:archivo} & Servir fotografía. \\
+  GET/POST & \ruta{/api/cruces} & Listar/crear cruces. \\
+  \shortstack[l]{GET/PATCH/\\DELETE} & \ruta{/api/cruces/:id} & Detalle y mantenimiento. \\
+  GET/POST & \ruta{/api/lotes} & Listar/crear lotes. \\
+  \shortstack[l]{GET/PATCH/\\DELETE} & \ruta{/api/lotes/:id} & Detalle y mantenimiento. \\
+  GET/POST & \ruta{/api/subcultivos} & Listar/crear subcultivos. \\
+  \shortstack[l]{GET/PATCH/\\DELETE} & \ruta{/api/subcultivos/:id} & Detalle y mantenimiento. \\
+  \bottomrule
+\end{longtable}
+
+\section{Frontend React}
+
+\subsection{Rutas y protección}
+
+\archivo{App.jsx} define:
+
+\begin{itemize}
+  \item \ruta{/login};
+  \item \ruta{/} para Resumen;
+  \item \ruta{/plantas};
+  \item \ruta{/cruces};
+  \item \ruta{/lotes};
+  \item \ruta{/subcultivos};
+  \item \ruta{/bitacora}, limitada a Administrador;
+  \item \ruta{/usuarios}, limitada a Administrador.
+\end{itemize}
+
+\archivo{Protected} espera la comprobación de sesión y redirige al login.
+\archivo{AdminOnly} restringe la pantalla de usuarios. Estas protecciones
+mejoran la experiencia, pero la seguridad real siempre debe estar en Flask.
+
+\subsection{Estado y componentes}
+
+Las páginas administran carga, error, paginación, búsqueda, formularios,
+detalle y catálogos mediante hooks React. Los elementos compartidos se
+encuentran en \archivo{components/UI.jsx}:
+
+\begin{itemize}
+  \item encabezados;
+  \item botones;
+  \item búsqueda;
+  \item modales;
+  \item campos;
+  \item paginación;
+  \item indicadores de estado.
+\end{itemize}
+
+Al crear una nueva pantalla:
+
+\begin{enumerate}
+  \item registre la ruta en \archivo{App.jsx};
+  \item agregue navegación en \archivo{Layout.jsx};
+  \item reutilice el cliente \archivo{api};
+  \item contemple carga, vacío, error y permisos;
+  \item mantenga mensajes en español;
+  \item pruebe escritorio y anchos menores a 780 y 520 píxeles.
+\end{enumerate}
+
+\subsection{Desarrollo local}
+
+Terminal 1:
+
+\begin{verbatim}
+cd backend
+export MYSQL_HOST=127.0.0.1
+export MYSQL_USER=orquideario
+export MYSQL_PASSWORD='clave-local'
+../.venv/bin/flask --app wsgi:app run --debug
+\end{verbatim}
+
+Terminal 2:
+
+\begin{verbatim}
+cd frontend
+npm run dev
+\end{verbatim}
+
+Vite escucha en \url{http://localhost:5173} y reenvía \ruta{/api} a
+\url{http://127.0.0.1:5000}.
+
+\section{Bitácora automática}
+
+\archivo{backend/app/audit.py} registra eventos mediante
+\archivo{before_flush} y \archivo{after_flush_postexec} de SQLAlchemy. Antes del
+flush recopila cambios de columnas; después, cuando ya existen los
+identificadores de altas nuevas, inserta directamente en \archivo{bitacora}
+dentro de la misma transacción.
+
+Se registran Usuario, Género, Especie, Planta, Cruce, Lote y Subcultivo. Cada
+evento conserva entidad, identificador, etiqueta, acción, JSON de cambios,
+usuario y fecha. Se excluyen contraseñas, fechas técnicas y columnas de
+auditoría para evitar ruido o exposición de secretos.
+
+La ruta \ruta{/api/bitacora} es exclusiva del rol Administrador y admite
+paginación, búsqueda y filtros por entidad, acción o usuario. Los eventos no se
+modifican desde la interfaz. Para una instalación de largo plazo conviene
+definir retención, archivado y exportación.
+
+\section{Imágenes y recursos gráficos}
+
+\subsection{Fotografías de plantas}
+
+El flujo de carga es:
+
+\begin{enumerate}
+  \item React crea \archivo{FormData} con el campo \archivo{imagen};
+  \item envía \metodo{POST} a \ruta{/api/plantas/imagenes};
+  \item Flask valida extensión JPG, JPEG, PNG o WebP;
+  \item genera un nombre UUID;
+  \item guarda en \archivo{UPLOAD_FOLDER/plantas};
+  \item devuelve una ruta \ruta{/api/archivos/plantas/...};
+  \item esa ruta se almacena en \archivo{Planta.imagen}.
+\end{enumerate}
+
+El volumen \archivo{plant_images} desacopla los archivos de la vida del
+contenedor. Reconstruir el backend no elimina fotografías.
+
+\subsection{Consideraciones de mantenimiento}
+
+\begin{itemize}
+  \item La validación actual usa extensión; para un despliegue público conviene
+  validar también MIME y contenido real.
+  \item Al reemplazar una imagen, puede quedar un archivo anterior sin
+  referencia. Conviene añadir limpieza segura o un proceso periódico.
+  \item No elimine archivos solo por nombre sin verificar que ninguna planta
+  los utilice.
+  \item Vigile tamaño del volumen y número de archivos.
+  \item Para muchas imágenes, considere almacenamiento S3 compatible y
+  miniaturas generadas en backend.
+  \item Las rutas de imagen requieren sesión JWT.
+\end{itemize}
+
+\subsection{Logotipos y portada}
+
+Los activos visuales se sirven desde:
+
+\begin{itemize}
+  \item \archivo{frontend/public/assets/logo-amo-completo.png};
+  \item \archivo{frontend/public/assets/logo-amo-marca.png};
+  \item \archivo{frontend/public/assets/barkeria.jpg}.
+\end{itemize}
+
+Vite copia \archivo{public} al resultado de producción sin transformación. Los
+nombres deben ser estables o actualizarse todas sus referencias. Conserve
+proporciones, transparencia y autorización de uso.
+
+\section{Nginx y entrega del frontend}
+
+\archivo{frontend/nginx.conf} realiza tres tareas:
+
+\begin{enumerate}
+  \item sirve \archivo{/usr/share/nginx/html};
+  \item reenvía \ruta{/api/} a \url{http://backend:5000};
+  \item usa \archivo{try_files} para que React Router resuelva rutas SPA.
+\end{enumerate}
+
+Los CSS, JS, SVG y fuentes reciben caché de siete días con
+\archivo{immutable}. Vite usa nombres con hash, por lo que esta política es
+segura para los bundles. Los recursos de \archivo{public/assets} no están
+incluidos en esa expresión para JPG/PNG; si se agrega caché larga, use nombres
+versionados o ajuste invalidación.
+
+Para un despliegue con dominio:
+
+\begin{itemize}
+  \item coloque un proxy TLS delante de Nginx o añada certificados;
+  \item redirija HTTP a HTTPS;
+  \item active \variable{COOKIE_SECURE};
+  \item configure firewall;
+  \item no exponga MySQL ni Flask directamente a Internet.
+\end{itemize}
+
+\section{Logs y observabilidad}
+
+\subsection{Comandos principales}
+
+\begin{verbatim}
+docker compose logs --tail=250 backend
+docker compose logs --tail=250 mysql
+docker compose logs --tail=250 frontend
+docker compose logs -f backend
+docker compose logs --since=30m
+\end{verbatim}
+
+Para filtrar:
+
+\begin{verbatim}
+docker compose logs backend | grep -i "error"
+docker compose logs backend | grep -i "traceback"
+docker compose logs mysql | grep -i "ready for connections"
+\end{verbatim}
+
+No publique logs completos sin revisarlos: pueden contener correos, rutas,
+consultas SQL o datos de operación. Las contraseñas no deben escribirse en logs.
+
+\subsection{Interpretación}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.37\textwidth}
+                  >{\raggedright\arraybackslash}p{0.53\textwidth}}
+  \toprule
+  Mensaje o síntoma & Interpretación \\
+  \midrule
+  \endhead
+  \archivo{Connection refused} a MySQL &
+  MySQL aún no escucha, reinicia o tiene configuración incorrecta. Revise
+  healthcheck y \archivo{wait_for_db.py}. \\
+  \archivo{backend is unhealthy} &
+  La API no respondió al healthcheck. Revise primero logs de backend y MySQL. \\
+  \archivo{OperationalError 2003} &
+  Fallo de conexión, host, puerto, credenciales o disponibilidad. \\
+  \archivo{IntegrityError 1062} &
+  Violación de índice único, normalmente código o taxón duplicado. \\
+  \archivo{Query-invoked autoflush} &
+  Se modificó un modelo antes de terminar consultas de validación. Reordene la
+  transacción. \\
+  HTTP 401 &
+  Token ausente o expirado; revise refresh y cookies. \\
+  HTTP 403 &
+  Rol insuficiente o CSRF inválido. \\
+  HTTP 409 &
+  Regla de integridad o duplicado; no suele ser fallo de infraestructura. \\
+  HTTP 413 &
+  Imagen mayor al límite configurado. \\
+  HTTP 500 &
+  Excepción no manejada. Correlacione hora, ruta y traceback. \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Mejoras futuras de observabilidad}
+
+\begin{itemize}
+  \item logging estructurado JSON;
+  \item identificador de correlación por petición;
+  \item métricas de latencia, errores y conexiones;
+  \item rotación y retención explícitas del driver de logs Docker;
+  \item alertas por healthcheck y uso de disco;
+  \item seguimiento de excepciones con una herramienta autocontenida o SaaS,
+  conforme a las políticas de datos de la institución.
+\end{itemize}
+
+\section{Pruebas y control de calidad}
+
+\subsection{Backend}
+
+Las pruebas usan SQLite en memoria y no modifican MySQL.
+
+\begin{verbatim}
+cd /home/yun/Documents/Orquideario-MAS
+.venv/bin/python -m pytest backend
+.venv/bin/python -m pytest --cov=backend/app backend
+\end{verbatim}
+
+Cobertura actual:
+
+\begin{itemize}
+  \item flujo Planta--Cruce--Lote--Subcultivo;
+  \item taxonomía, códigos, híbridos e imágenes;
+  \item actualización y eliminación protegida;
+  \item autenticación y permisos;
+  \item conversión desde el dominio experimental;
+  \item espera de MySQL.
+\end{itemize}
+
+SQLite no sustituye una prueba sobre MySQL. Antes de liberar migraciones o SQL
+específico, ejecute una prueba de integración sobre MySQL 8.4.
+
+\subsection{Frontend}
+
+\begin{verbatim}
+cd frontend
+npm test
+npm run build
+\end{verbatim}
+
+La compilación debe ejecutarse aunque las pruebas pasen: detecta imports,
+sintaxis y problemas de empaquetado. Son recomendables pruebas futuras para:
+
+\begin{itemize}
+  \item formularios completos;
+  \item navegación por rol;
+  \item renovación de sesión;
+  \item carga de imágenes;
+  \item errores 400, 409 y 413;
+  \item accesibilidad de modales y teclado;
+  \item flujos end-to-end con Playwright o Cypress.
+\end{itemize}
+
+\subsection{Lista mínima antes de integrar cambios}
+
+\begin{verbatim}
+.venv/bin/python -m pytest backend
+cd backend && ../.venv/bin/flask --app wsgi:app db check
+cd ../frontend && npm test && npm run build
+cd .. && docker compose config --quiet
+git diff --check
+\end{verbatim}
+
+\section{Respaldos y recuperación}
+
+\subsection{Base de datos}
+
+\begin{verbatim}
+docker compose exec -T mysql sh -c \
+  'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" orquidearioMAS' \
+  > respaldo_orquideario.sql
+\end{verbatim}
+
+Restauración:
+
+\begin{verbatim}
+docker compose exec -T mysql sh -c \
+  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" orquidearioMAS' \
+  < respaldo_orquideario.sql
+\end{verbatim}
+
+\subsection{Imágenes}
+
+Identifique el volumen:
+
+\begin{verbatim}
+docker volume ls
+docker volume inspect orquideario-mas_plant_images
+\end{verbatim}
+
+Una estrategia portable consiste en ejecutar un contenedor temporal que archive
+el volumen en una carpeta de respaldos. El nombre real del volumen puede variar
+con el nombre del proyecto Compose; verifíquelo antes.
+
+\subsection{Política recomendada}
+
+\begin{itemize}
+  \item respaldo automatizado diario de MySQL;
+  \item respaldo coordinado del volumen de imágenes;
+  \item cifrado de respaldos;
+  \item retención con copias fuera del host;
+  \item prueba periódica de restauración;
+  \item registro de versión de aplicación y revisión Alembic junto al respaldo.
+\end{itemize}
+
+Un respaldo no verificado no debe considerarse recuperable.
+
+\section{Actualizaciones y mantenimiento}
+
+\subsection{Dependencias Python}
+
+\begin{enumerate}
+  \item cree una rama de mantenimiento;
+  \item modifique límites en \archivo{requirements.txt};
+  \item reconstruya el entorno o la imagen;
+  \item ejecute pruebas y revise notas de compatibilidad;
+  \item valide Flask, SQLAlchemy, JWT y MySQL en conjunto.
+\end{enumerate}
+
+\subsection{Dependencias JavaScript}
+
+\begin{verbatim}
+cd frontend
+npm outdated
+npm install <paquete>@<version>
+npm test
+npm run build
+\end{verbatim}
+
+Revise y versione \archivo{package-lock.json}. No ejecute actualizaciones
+mayores directamente en producción.
+
+\subsection{Imágenes base}
+
+El proyecto depende de:
+
+\begin{itemize}
+  \item MySQL 8.4;
+  \item Python 3.13 slim;
+  \item Node 22 Alpine;
+  \item Nginx 1.29 Alpine.
+\end{itemize}
+
+Actualice imágenes por versión explícita, lea notas de seguridad y pruebe
+migraciones y healthchecks. Evite etiquetas \archivo{latest}.
+
+\section{Despliegue futuro}
+
+\subsection{Requisitos mínimos}
+
+\begin{itemize}
+  \item host Linux con Docker y Compose v2;
+  \item almacenamiento persistente y monitoreado;
+  \item dominio y TLS;
+  \item firewall;
+  \item respaldo externo;
+  \item mecanismo de actualización y rollback.
+\end{itemize}
+
+\subsection{Endurecimiento}
+
+\begin{itemize}
+  \item secretos fuera del repositorio;
+  \item contraseñas diferentes para root y aplicación;
+  \item MySQL sin puerto público cuando no sea indispensable;
+  \item backend sin puerto público detrás de Nginx;
+  \item \variable{COOKIE_SECURE=true};
+  \item límites de carga y tasa;
+  \item usuario no-root en contenedores cuando sea posible;
+  \item encabezados de seguridad en Nginx;
+  \item revisión de permisos del volumen de imágenes;
+  \item actualización periódica de dependencias.
+\end{itemize}
+
+\subsection{Procedimiento de liberación sugerido}
+
+\begin{enumerate}
+  \item etiquetar una revisión Git probada;
+  \item crear respaldo;
+  \item construir imágenes;
+  \item ejecutar pruebas;
+  \item aplicar en un ambiente previo;
+  \item comprobar migraciones y healthchecks;
+  \item desplegar producción;
+  \item realizar pruebas de humo;
+  \item vigilar logs y métricas;
+  \item conservar la versión anterior para rollback.
+\end{enumerate}
+
+\section{Diagnóstico por escenarios}
+
+\subsection{El backend no inicia}
+
+\begin{enumerate}
+  \item ejecute \archivo{docker compose ps -a};
+  \item revise \archivo{docker compose logs mysql};
+  \item revise \archivo{docker compose logs backend};
+  \item confirme variables obligatorias en \archivo{.env};
+  \item ejecute \archivo{docker compose config};
+  \item compruebe que MySQL marque \emph{healthy};
+  \item revise revisión Alembic.
+\end{enumerate}
+
+\subsection{La migración falla}
+
+\begin{itemize}
+  \item no borre el volumen como primera reacción;
+  \item identifique revisión actual y objetivo;
+  \item lea el traceback completo;
+  \item confirme que el esquema no fue modificado manualmente;
+  \item restaure una copia en un ambiente aislado;
+  \item corrija con una migración nueva, no reescribiendo historia aplicada.
+\end{itemize}
+
+\subsection{El frontend muestra una versión anterior}
+
+\begin{enumerate}
+  \item confirme que se reconstruyó \archivo{frontend};
+  \item revise fecha/hash de bundles en \archivo{dist};
+  \item recree el contenedor;
+  \item haga recarga completa del navegador;
+  \item revise caché de proxy o CDN.
+\end{enumerate}
+
+\subsection{Las imágenes desaparecen}
+
+\begin{enumerate}
+  \item verifique que \archivo{plant_images} siga montado;
+  \item inspeccione \variable{UPLOAD_FOLDER};
+  \item compruebe permisos y espacio;
+  \item confirme que la ruta almacenada empieza con
+  \ruta{/api/archivos/plantas/};
+  \item pruebe la URL con una sesión activa.
+\end{enumerate}
+
+\subsection{MySQL consume demasiado disco}
+
+\begin{itemize}
+  \item revise tamaño de tablas e índices;
+  \item revise logs binarios si fueron habilitados;
+  \item compruebe espacio del volumen;
+  \item no elimine archivos directamente dentro de \archivo{/var/lib/mysql};
+  \item planifique mantenimiento y respaldo antes de optimizar tablas.
+\end{itemize}
+
+\section{Extensiones recomendadas}
+
+\begin{enumerate}
+  \item miniaturas y limpieza de imágenes huérfanas;
+  \item exportación y política de retención para la bitácora;
+  \item exportación CSV/PDF;
+  \item búsqueda avanzada y filtros combinados;
+  \item documentación OpenAPI;
+  \item pruebas end-to-end;
+  \item monitoreo y logging estructurado;
+  \item CI/CD con pruebas, build y análisis de dependencias;
+  \item almacenamiento de imágenes externo para despliegue distribuido;
+  \item paginación o autocompletado remoto en catálogos grandes.
+\end{enumerate}
+
+\section{Checklist periódico}
+
+\subsection*{Semanal}
+
+\begin{itemize}
+  \item revisar healthchecks y errores;
+  \item comprobar espacio en disco;
+  \item confirmar ejecución de respaldos;
+  \item revisar imágenes fallidas o archivos huérfanos.
+\end{itemize}
+
+\subsection*{Mensual}
+
+\begin{itemize}
+  \item probar restauración en entorno aislado;
+  \item revisar dependencias con actualizaciones de seguridad;
+  \item revisar usuarios activos y roles;
+  \item medir crecimiento de base de datos y volúmenes.
+\end{itemize}
+
+\subsection*{Antes de cada liberación}
+
+\begin{itemize}
+  \item pruebas backend y frontend;
+  \item compilación React;
+  \item \archivo{flask db check};
+  \item validación de Compose;
+  \item respaldo;
+  \item revisión de secretos;
+  \item notas de versión y procedimiento de rollback.
+\end{itemize}
+
+\section{Comandos de referencia rápida}
+
+\begin{verbatim}
+# Estado
+docker compose ps -a
+
+# Logs
+docker compose logs --tail=250 backend
+docker compose logs -f mysql
+
+# Salud
+curl http://localhost:8080/api/health
+
+# Migraciones
+docker compose exec backend flask --app wsgi:app db current
+docker compose exec backend flask --app wsgi:app db check
+
+# Primer administrador
+docker compose exec backend flask --app wsgi:app create-admin
+
+# Consola MySQL
+docker compose exec mysql mysql -uorquideario -p orquidearioMAS
+
+# Pruebas
+.venv/bin/python -m pytest backend
+cd frontend && npm test && npm run build
+
+# Reconstrucción
+docker compose up --build -d
+\end{verbatim}
+
+\section{Criterios para cambios futuros}
+
+Todo cambio debe mantener:
+
+\begin{itemize}
+  \item trazabilidad genealógica;
+  \item integridad referencial;
+  \item migración explícita de datos existentes;
+  \item mensajes claros en español;
+  \item autorización comprobada en backend;
+  \item compatibilidad adaptable del frontend;
+  \item persistencia independiente de contenedores;
+  \item pruebas proporcionales al riesgo;
+  \item documentación actualizada.
+\end{itemize}
+
+Cuando haya duda entre eliminar información o conservar historia, el dominio del
+orquideario favorece conservarla y representar su estado como baja, finalizado
+o descartado.
+
+\vfill
+\begin{center}
+  \textcolor{GrisTexto}{%
+    Guía técnica de mantenimiento de Orquideario-MAS\\
+    Orquideario Miguel Ángel Soto, Facultad de Ciencias, UNAM.}
+\end{center}
+
+\end{document}

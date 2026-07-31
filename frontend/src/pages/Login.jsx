@@ -32,7 +32,7 @@ export function Login() {
     <main className="login-page">
       <section className="login-art" aria-hidden="true">
         <div className="botanical-copy">
-          <span className="botanical-number">BARKERIA</span>
+          <span className="botanical-number">BARKERIA HALBINGERIANA</span>
           <p>Orquideario Miguel Ángel Soto</p>
           <h2>Cada cruce guarda una historia.</h2>
           <span className="botanical-line" />

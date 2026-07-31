@@ -75,3 +75,4 @@ def test_consultation_role_cannot_write(client, app):
     )
     response = client.post("/api/catalogo/generos", json={"nombre": "Cattleya"})
     assert response.status_code == 403
+    assert client.get("/api/bitacora").status_code == 403

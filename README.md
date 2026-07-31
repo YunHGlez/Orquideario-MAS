@@ -17,10 +17,11 @@ El esquema MySQL registra:
 - Códigos secuenciales sugeridos con prefijos `PL`, `CR`, `LT` y `S`.
 - Fotografías de plantas almacenadas en un volumen persistente.
 - Plantas individuales que pueden actuar como madre o padre.
-- Cruces dirigidos entre plantas existentes.
+- Cruces dirigidos con plantas existentes o progenitores externos documentados.
 - Varios lotes por cruce y varias plantas originadas por lote.
 - Historial cronológico de subcultivos por lote y origen exacto de cada planta.
 - Progenitores de origen visibles directamente en el listado de plantas.
+- Bitácora administrativa de altas, modificaciones y eliminaciones.
 - Usuarios con roles y datos de auditoría.
 
 ### Inicio rápido con Docker
@@ -55,6 +56,11 @@ Abre `http://localhost:8080` para utilizar la aplicación. MySQL queda disponibl
 en `localhost:3306` y Flask también puede consultarse directamente en
 `localhost:5000`. El contenedor del backend aplica automáticamente las
 migraciones y crea los roles iniciales.
+
+Para actualizar una instalación existente use nuevamente
+`docker compose up --build -d`. La migración conserva los cruces actuales y
+permite capturar cada madre o padre como planta registrada o como referencia
+botánica externa.
 
 El esquema SQL es una referencia legible del dominio. Flask-Migrate/Alembic es
 la fuente oficial para crear y actualizar la base de datos.

@@ -13,6 +13,10 @@ const empty = {
   estado: "Activa", ubicacion: "", observaciones: "", imagen: "",
 };
 
+function parentLabel(parent) {
+  return parent?.codigo || parent?.nombre || "No especificado";
+}
+
 export function Plantas() {
   const { canEdit } = useAuth();
   const [data, setData] = useState(null);
@@ -222,7 +226,7 @@ export function Plantas() {
                   <strong>{item.genero?.nombre || item.hibrido || "Sin identificación"} {item.especie && <em>{item.especie.nombre}</em>}</strong>
                   <span>{[item.hibrido, item.cultivar].filter(Boolean).join(" · ") || "Sin híbrido o cultivar"}</span>
                 </div>
-                <span className="plant-parents">{item.progenitores_origen ? `♀ ${item.progenitores_origen.madre.codigo} · ♂ ${item.progenitores_origen.padre.codigo}` : "Sin padres registrados"}</span>
+                <span className="plant-parents">{item.progenitores_origen ? `♀ ${parentLabel(item.progenitores_origen.madre)} · ♂ ${parentLabel(item.progenitores_origen.padre)}` : "Sin padres registrados"}</span>
                 <span>{item.lote_origen_id ? `Lote ${catalog.lotes.find((l) => l.id === item.lote_origen_id)?.codigo || item.lote_origen_id}` : item.tipo_origen}</span>
                 <StatusPill>{item.estado}</StatusPill>
                 <Button variant="quiet" onClick={(event) => { event.stopPropagation(); openDetail(item.id); }}>Ver detalle</Button>

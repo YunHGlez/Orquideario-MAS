@@ -9,6 +9,7 @@ import { Lotes } from "./pages/Lotes";
 import { Plantas } from "./pages/Plantas";
 import { Subcultivos } from "./pages/Subcultivos";
 import { Usuarios } from "./pages/Usuarios";
+import { Bitacora } from "./pages/Bitacora";
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
@@ -39,6 +40,14 @@ export default function App() {
         <Route path="cruces" element={<Cruces />} />
         <Route path="lotes" element={<Lotes />} />
         <Route path="subcultivos" element={<Subcultivos />} />
+        <Route
+          path="bitacora"
+          element={
+            <AdminOnly>
+              <Bitacora />
+            </AdminOnly>
+          }
+        />
         <Route
           path="usuarios"
           element={

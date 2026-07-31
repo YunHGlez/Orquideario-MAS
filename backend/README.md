@@ -84,6 +84,7 @@ leer.
 | Recurso | Rutas disponibles |
 |---|---|
 | Salud | `GET /api/health` |
+| Bitácora | `GET /api/bitacora`; solo administrador |
 | Géneros para formularios | `GET, POST /api/catalogo/generos`; `PATCH, DELETE /api/catalogo/generos/:id` |
 | Especies para formularios | `GET, POST /api/catalogo/especies`; `PATCH, DELETE /api/catalogo/especies/:id` |
 | Opciones y sugerencias internas | `GET /api/catalogo/opciones` |
@@ -100,10 +101,22 @@ filtrarse con `genero_id`, los lotes con `cruce_id`, las plantas con
 `catalogo` en su URL por compatibilidad, ya no existe una sección Catálogo en
 la interfaz: género y especie se crean desde el formulario de Planta.
 
+La bitácora se alimenta automáticamente desde los eventos de la sesión
+SQLAlchemy. Conserva entidad, registro, acción, valores anteriores/nuevos,
+usuario y fecha. Nunca almacena `password_hash`. Sus filtros aceptan `q`,
+`entidad`, `accion`, `usuario_id`, `page` y `per_page`.
+
 Los códigos de plantas, cruces y lotes se normalizan respectivamente como
 `PL-001`, `CR-001` y `LT-001`. La parte numérica puede elegirse manualmente; el
 endpoint de siguiente código ofrece una sugerencia. Una planta debe tener al
 menos género o nombre híbrido, por lo que el género es opcional para híbridos.
+
+En los cruces, cada progenitor puede ser una planta registrada o una referencia
+externa. La API recibe `madre_tipo` y `padre_tipo` con valor `planta` o
+`externo`. Para el segundo caso recibe `madre_externa` o `padre_externo` con
+género, especie, híbrido, cultivar, código, procedencia y descripción. La
+descripción admite texto botánico extenso; al menos género, especie, híbrido o
+descripción debe estar presente.
 
 Los cambios taxonómicos registran usuario y fechas de creación/modificación.
 No se elimina un taxón utilizado. Una especie sin plantas puede moverse a otro

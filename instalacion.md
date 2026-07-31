@@ -68,6 +68,8 @@ docker compose logs -f mysql
 ```
 
 Cuando los tres servicios aparezcan como `healthy`, la aplicación estará lista.
+El mismo comando actualiza una instalación existente y aplica automáticamente
+las migraciones pendientes, incluida la captura de progenitores externos.
 
 ### 3. Verificar la API y el esquema
 
@@ -109,6 +111,10 @@ http://localhost:8080
 ```
 
 Inicia sesión con el administrador creado en el paso anterior.
+
+El rol Administrador dispone de la sección **Bitácora**, donde puede consultar
+altas, modificaciones y eliminaciones, filtrar por entidad o acción y revisar
+los valores anteriores y nuevos de cada campo.
 
 ### 6. Abrir una consola SQL
 

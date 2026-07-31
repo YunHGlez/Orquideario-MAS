@@ -1,0 +1,509 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+
+\geometry{top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.5cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.65em}
+\setlist[itemize]{label=$\bullet$,leftmargin=1.6em,itemsep=0.25em}
+\setlist[enumerate]{leftmargin=1.8em,itemsep=0.35em}
+
+\definecolor{VerdeAMO}{HTML}{1D4C3C}
+\definecolor{MagentaAMO}{HTML}{A82391}
+\definecolor{GrisTexto}{HTML}{4D5A54}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=VerdeAMO,
+  urlcolor=MagentaAMO,
+  pdftitle={Manual de usuario de Orquideario-MAS},
+  pdfauthor={Orquideario Miguel Ángel Soto, FC UNAM}
+}
+
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\fancyhead[L]{\textcolor{VerdeAMO}{Orquideario-MAS}}
+\fancyhead[R]{Manual de usuario}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\contentsname}{Contenido}
+\renewcommand{\today}{29 de julio de 2026}
+
+\newcommand{\sistema}{\textbf{Orquideario-MAS}}
+\newcommand{\menu}[1]{\textbf{#1}}
+\newcommand{\boton}[1]{\fbox{\strut #1}}
+\newcommand{\codigo}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{1.2cm}
+
+  \IfFileExists{frontend/public/assets/logo-amo-completo.png}{
+    \includegraphics[width=0.68\textwidth]{frontend/public/assets/logo-amo-completo.png}
+  }{
+    {\Huge\bfseries\textcolor{MagentaAMO}{Orquideario Miguel Ángel Soto}\par}
+    \vspace{0.4cm}
+    {\Large Facultad de Ciencias, UNAM\par}
+  }
+
+  \vfill
+
+  {\Huge\bfseries\textcolor{VerdeAMO}{Manual de usuario}\par}
+  \vspace{0.5cm}
+  {\LARGE Orquideario-MAS\par}
+  \vspace{0.8cm}
+  {\large Sistema para el registro de plantas, cruces y cultivos \textit{in vitro}\par}
+
+  \vfill
+
+  {\large Versión del documento: \today\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Objetivo del sistema}
+
+\sistema{} permite registrar y consultar la colección viva y el historial de
+producción de un orquideario. El sistema conecta las plantas individuales con
+sus cruces, lotes de siembra y subcultivos, de modo que sea posible reconstruir
+el origen de una planta y reutilizarla posteriormente como madre o padre.
+
+El modelo general es:
+
+\begin{center}
+  \textbf{Planta madre y planta padre}
+  $\longrightarrow$ \textbf{Cruce}
+  $\longrightarrow$ \textbf{Lote}
+  $\longrightarrow$ \textbf{Subcultivos}
+  $\longrightarrow$ \textbf{Plantas}
+\end{center}
+
+Una planta conserva un único registro durante toda su vida en la colección.
+Si una planta obtenida de un lote participa posteriormente en otro cruce, no
+debe duplicarse: se selecciona el mismo registro como progenitor.
+
+\section{Acceso al programa}
+
+\subsection{Dirección}
+
+En una instalación local con Docker, abra un navegador moderno y visite:
+
+\begin{center}
+  \url{http://localhost:8080}
+\end{center}
+
+La pantalla de acceso muestra la identidad gráfica del Orquideario Miguel
+Ángel Soto y una fotografía de \textit{Barkeria}.
+
+\subsection{Inicio y cierre de sesión}
+
+\begin{enumerate}
+  \item Escriba el correo electrónico asignado.
+  \item Escriba la contraseña.
+  \item Presione \boton{Ingresar al sistema}.
+  \item Para terminar, use \boton{Cerrar sesión} al pie del menú lateral.
+\end{enumerate}
+
+Si las credenciales no funcionan, contacte a la persona administradora. Por
+seguridad, no comparta contraseñas ni las guarde en documentos públicos.
+
+\section{Roles y permisos}
+
+\begin{longtable}{>{\bfseries}p{0.22\textwidth}p{0.68\textwidth}}
+  \toprule
+  Rol & Permisos principales \\
+  \midrule
+  \endhead
+  Administrador &
+  Consulta y modifica todos los registros; también administra usuarios. \\
+  Editor &
+  Consulta, crea, modifica y elimina registros del orquideario, respetando las
+  reglas de integridad. \\
+  Consulta &
+  Puede revisar la información, pero no crear, modificar ni eliminar registros. \\
+  \bottomrule
+\end{longtable}
+
+Las acciones disponibles en pantalla cambian automáticamente de acuerdo con el
+rol de la sesión.
+
+\section{Navegación principal}
+
+El menú lateral contiene las siguientes secciones:
+
+\begin{description}[style=nextline,leftmargin=0cm]
+  \item[\menu{Resumen}]
+  Indicadores generales y actividad reciente.
+
+  \item[\menu{Plantas}]
+  Colección de plantas individuales, identificación botánica, fotografías,
+  origen y participación en cruces.
+
+  \item[\menu{Cruces}]
+  Eventos de polinización entre una planta madre y una planta padre.
+
+  \item[\menu{Lotes y siembras}]
+  Unidades de producción originadas por un cruce.
+
+  \item[\menu{Subcultivos}]
+  Transferencias, divisiones y cambios de medio realizados sobre un lote.
+
+  \item[\menu{Usuarios}]
+  Disponible para administradores; permite gestionar el acceso al sistema.
+
+  \item[\menu{Bitácora}]
+  Disponible para administradores; muestra altas, modificaciones y
+  eliminaciones con sus valores anteriores y nuevos.
+\end{description}
+
+En pantallas pequeñas, el menú se abre mediante el botón situado en la esquina
+superior izquierda.
+
+\section{Convención de códigos}
+
+El usuario escribe solamente la parte numérica. El sistema agrega el prefijo y
+propone el siguiente número disponible.
+
+\begin{longtable}{>{\bfseries}p{0.25\textwidth}p{0.22\textwidth}p{0.35\textwidth}}
+  \toprule
+  Registro & Prefijo & Ejemplo \\
+  \midrule
+  \endhead
+  Planta & \codigo{PL-} & \codigo{PL-001} \\
+  Cruce & \codigo{CR-} & \codigo{CR-001} \\
+  Lote & \codigo{LT-} & \codigo{LT-001} \\
+  Subcultivo & \codigo{S-} & \codigo{S-001}, numerado dentro del lote \\
+  \bottomrule
+\end{longtable}
+
+La sugerencia puede sustituirse por otro número disponible. No se permiten dos
+registros del mismo tipo con el mismo código. Si se intenta usar un número
+ocupado, el formulario muestra un mensaje de conflicto.
+
+\section{Gestión de plantas}
+
+\subsection{Consultar plantas}
+
+La sección \menu{Plantas} muestra, sin necesidad de abrir el detalle:
+
+\begin{itemize}
+  \item código y miniatura de la fotografía;
+  \item género, especie, nombre híbrido y cultivar;
+  \item planta madre y planta padre, cuando se conoce el cruce de origen;
+  \item lote o tipo de origen;
+  \item estado actual.
+\end{itemize}
+
+Use el buscador para localizar plantas por código, género, especie, híbrido o
+cultivar. Presione \boton{Ver detalle} para consultar toda la información, la
+fotografía ampliada y los cruces en los que la planta ha participado.
+
+\subsection{Registrar una planta}
+
+\begin{enumerate}
+  \item Entre a \menu{Plantas}.
+  \item Presione \boton{Nueva planta}.
+  \item Revise el número sugerido o escriba otro número disponible.
+  \item Capture la identificación botánica.
+  \item Indique el origen, estado y demás datos disponibles.
+  \item Seleccione una fotografía si existe.
+  \item Presione \boton{Guardar planta}.
+\end{enumerate}
+
+Los campos de origen funcionan de la siguiente manera:
+
+\begin{itemize}
+  \item una planta adquirida puede no tener lote ni subcultivo de origen;
+  \item una planta obtenida \textit{in vitro} puede apuntar a un lote;
+  \item el subcultivo de origen es opcional;
+  \item al seleccionar un subcultivo, el sistema asigna automáticamente su lote;
+  \item no es posible combinar un lote con un subcultivo perteneciente a otro lote.
+\end{itemize}
+
+\subsection{Identificación botánica e híbridos}
+
+El género y la especie se conservan como datos relacionados. La especie es
+opcional. El género también puede dejarse vacío cuando se proporciona un
+\textbf{nombre híbrido}; toda planta debe tener, por lo menos, un género o un
+nombre híbrido.
+
+El cultivar es independiente y opcional. Los valores utilizados anteriormente
+se ofrecen como sugerencias en capturas posteriores.
+
+\subsection{Fotografías}
+
+El formulario acepta archivos JPG, PNG y WebP. El tamaño máximo predeterminado
+es de 8 MB. La fotografía se almacena en el servidor y aparece como miniatura
+en el listado.
+
+Para reemplazarla:
+
+\begin{enumerate}
+  \item abra el detalle de la planta;
+  \item presione \boton{Modificar planta};
+  \item seleccione una nueva fotografía;
+  \item guarde los cambios.
+\end{enumerate}
+
+\subsection{Modificar o eliminar una planta}
+
+Abra el detalle y use \boton{Modificar planta}. Para eliminarla, use
+\boton{Eliminar} y confirme la operación.
+
+Una planta utilizada como madre o padre no puede eliminarse, pues hacerlo
+rompería la genealogía de los cruces. En ese caso, es preferible cambiar su
+estado a \emph{Baja}.
+
+\section{Administración de géneros y especies}
+
+No existe un menú de catálogo separado. Desde \menu{Plantas} use
+\boton{Administrar taxonomía}; el mismo acceso está disponible dentro del
+formulario de planta.
+
+El administrador permite:
+
+\begin{itemize}
+  \item buscar y crear géneros y especies;
+  \item renombrar registros existentes;
+  \item consultar cuántas plantas o especies se verán afectadas;
+  \item mover una especie sin plantas a otro género;
+  \item eliminar registros que no estén en uso;
+  \item consultar fecha y usuario de la última modificación.
+\end{itemize}
+
+Renombrar un género o una especie actualiza su visualización en todas las
+plantas relacionadas, porque las plantas conservan el identificador del taxón,
+no una copia independiente del nombre.
+
+Por seguridad:
+
+\begin{itemize}
+  \item no puede eliminarse un género con especies o plantas;
+  \item no puede eliminarse una especie asignada a plantas;
+  \item no puede moverse una especie asignada a plantas;
+  \item no se permiten nombres duplicados dentro del mismo contexto.
+\end{itemize}
+
+\section{Gestión de cruces}
+
+Un cruce representa un evento de polinización.
+
+\subsection{Registrar un cruce}
+
+\begin{enumerate}
+  \item Entre a \menu{Cruces} y presione \boton{Nuevo cruce}.
+  \item Revise el número sugerido.
+  \item Para cada progenitor elija \textbf{Planta registrada} o
+  \textbf{Progenitor externo}.
+  \item Si es externo, anote los datos disponibles: género, especie, híbrido,
+  cultivar, código o etiqueta, procedencia y descripción botánica.
+  \item Capture las fechas de polinización y cosecha de cápsula, si se conocen.
+  \item Seleccione el estado y agregue observaciones.
+  \item Guarde el registro.
+\end{enumerate}
+
+Una planta registrada puede participar en varios cruces y desempeñar diferentes
+roles. Cuando el ejemplar no pertenece a la colección, la descripción botánica
+permite documentar con amplitud sus rasgos, identificación incierta y
+procedencia sin crear una planta ficticia.
+
+El detalle de un cruce muestra ambos progenitores y los lotes generados. No se
+puede eliminar un cruce que ya tenga lotes.
+
+\section{Gestión de lotes}
+
+Un lote es un grupo de material vegetal proveniente de un cruce y manejado como
+unidad de producción.
+
+\subsection{Registrar un lote}
+
+\begin{enumerate}
+  \item Entre a \menu{Lotes y siembras}.
+  \item Presione \boton{Nuevo lote}.
+  \item Revise el número sugerido.
+  \item Seleccione el cruce de origen.
+  \item Capture fecha de siembra, cantidades, etapa, estado y ubicación.
+  \item Guarde el registro.
+\end{enumerate}
+
+El detalle reúne:
+
+\begin{itemize}
+  \item cruce de origen;
+  \item cantidades y etapa actual;
+  \item plantas individualizadas;
+  \item historial cronológico de subcultivos.
+\end{itemize}
+
+No puede eliminarse un lote con plantas o subcultivos relacionados.
+
+\section{Gestión de subcultivos}
+
+Un subcultivo documenta cada transferencia, división o cambio de medio. Los
+datos anteriores no se sobrescriben, por lo que se conserva el historial.
+
+\subsection{Registrar un subcultivo}
+
+\begin{enumerate}
+  \item Entre a \menu{Subcultivos}.
+  \item Presione \boton{Nuevo subcultivo}.
+  \item Seleccione el lote.
+  \item Deje vacío el número para asignarlo automáticamente o indique otro.
+  \item Capture fecha, medio de cultivo, etapa, cantidades y número de frascos.
+  \item Indique responsable, estado y observaciones.
+  \item Guarde el registro.
+\end{enumerate}
+
+La numeración es secuencial dentro de cada lote. El detalle identifica el lote
+al que pertenece el subcultivo.
+
+No puede eliminarse un subcultivo utilizado como origen de una planta.
+
+\section{Búsqueda, detalle y paginación}
+
+Los listados principales incluyen buscador y paginación. La búsqueda no altera
+los datos y puede limpiarse borrando el texto. Cuando hay más resultados de los
+que caben en una página, utilice \boton{Anterior} y \boton{Siguiente}.
+
+Las tarjetas y filas completas pueden abrir el detalle. Los botones específicos
+como \boton{Ver detalle}, \boton{Modificar} o \boton{Eliminar} realizan la
+acción indicada.
+
+\section{Administración de usuarios}
+
+Esta sección solo aparece para el rol Administrador. Permite crear usuarios,
+asignar roles y controlar si una cuenta se encuentra activa.
+
+Buenas prácticas:
+
+\begin{itemize}
+  \item asigne el rol de menor privilegio necesario;
+  \item use cuentas individuales, no compartidas;
+  \item desactive las cuentas que ya no deban ingresar;
+  \item utilice contraseñas largas y únicas.
+\end{itemize}
+
+\section{Bitácora de cambios}
+
+La sección \menu{Bitácora} está disponible para administradores. Se llena
+automáticamente cuando se crea, modifica o elimina un usuario, género, especie,
+planta, cruce, lote o subcultivo.
+
+Cada evento muestra:
+
+\begin{itemize}
+  \item entidad y registro afectado;
+  \item tipo de acción;
+  \item persona que realizó la operación;
+  \item fecha y hora;
+  \item valor anterior y valor nuevo de cada campo modificado.
+\end{itemize}
+
+Use los filtros para limitar por entidad o acción y el buscador para localizar
+un registro, campo o valor. La bitácora no almacena contraseñas.
+
+\section{Mensajes y reglas de integridad}
+
+El sistema protege las relaciones entre registros. Un mensaje de conflicto no
+significa necesariamente una falla del programa; normalmente indica que la
+operación rompería una relación o duplicaría un código.
+
+\begin{longtable}{p{0.38\textwidth}p{0.52\textwidth}}
+  \toprule
+  Situación & Acción recomendada \\
+  \midrule
+  \endhead
+  Código duplicado &
+  Escriba otro número o conserve el código actual al editar. \\
+  Planta utilizada en cruces &
+  No la elimine; cambie su estado a Baja si corresponde. \\
+  Cruce con lotes &
+  Conserve el cruce, ya que forma parte de la genealogía. \\
+  Lote con plantas o subcultivos &
+  Conserve el lote para mantener el historial. \\
+  Subcultivo que originó plantas &
+  Conserve el registro para mantener la trazabilidad. \\
+  Género o especie en uso &
+  Renómbrelo si se trata de una corrección; no lo elimine. \\
+  Sesión expirada &
+  Vuelva a iniciar sesión. \\
+  \bottomrule
+\end{longtable}
+
+\section{Flujo de trabajo recomendado}
+
+\begin{enumerate}
+  \item Registre las plantas adultas existentes.
+  \item Documente el cruce seleccionando madre y padre.
+  \item Registre el lote producido por el cruce.
+  \item Añada cada subcultivo conforme se realicen transferencias.
+  \item Cuando se individualice una planta, regístrela con su lote y, si se
+  conoce, su subcultivo de origen.
+  \item Si esa planta florece y se utiliza posteriormente, selecciónela en un
+  nuevo cruce sin crear un duplicado.
+\end{enumerate}
+
+\section{Solución básica de problemas}
+
+\subsection{La página no muestra los cambios recientes}
+
+Realice una recarga completa con \codigo{Ctrl+Shift+R}. Esto fuerza al navegador
+a descargar nuevamente los archivos de la interfaz.
+
+\subsection{No aparecen botones para modificar}
+
+Revise el rol de su cuenta. El rol Consulta no tiene permisos de escritura.
+
+\subsection{La imagen no se carga}
+
+Compruebe que el archivo sea JPG, PNG o WebP y no supere el límite configurado.
+Si el problema persiste, contacte al administrador para revisar el espacio de
+almacenamiento.
+
+\subsection{Aparece ``Error interno del servidor''}
+
+Anote la acción realizada, el registro afectado y la hora aproximada. Comparta
+estos datos con el administrador, quien deberá consultar los registros del
+servicio backend. No comparta contraseñas.
+
+\section{Glosario}
+
+\begin{description}[style=nextline,leftmargin=0cm]
+  \item[Planta]
+  Individuo único registrado en la colección.
+  \item[Progenitor]
+  Rol de una planta que participa como madre o padre en un cruce.
+  \item[Cruce]
+  Evento de polinización entre dos plantas.
+  \item[Lote]
+  Material vegetal de un cruce manejado como unidad de producción.
+  \item[Subcultivo]
+  Transferencia, división o cambio de medio realizado sobre un lote.
+  \item[Nombre híbrido]
+  Nombre utilizado para identificar una planta híbrida; puede registrarse sin
+  género cuando esa sea la identificación disponible.
+  \item[Cultivar]
+  Nombre que distingue una selección cultivada dentro de un taxón.
+\end{description}
+
+\vfill
+\begin{center}
+  \textcolor{GrisTexto}{%
+    Documento de uso interno del Orquideario Miguel Ángel Soto,
+    Facultad de Ciencias, UNAM.}
+\end{center}
+
+\end{document}

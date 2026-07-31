@@ -11,7 +11,7 @@ from werkzeug.utils import secure_filename
 
 from .auth import roles_required
 from .extensions import db
-from .models import Cruce, Especie, Genero, Lote, Planta, Subcultivo
+from .models import Bitacora, Cruce, Especie, Genero, Lote, Planta, Subcultivo
 
 api_bp = Blueprint("api", __name__)
 EDIT_ROLES = ("Administrador", "Editor")
@@ -211,6 +211,28 @@ def plant_image(filename):
 def health():
     db.session.execute(select(1))
     return jsonify(estado="ok")
+
+
+@api_bp.get("/bitacora")
+@roles_required("Administrador")
+def list_bitacora():
+    statement = select(Bitacora).order_by(Bitacora.fecha.desc(), Bitacora.id.desc())
+    q = request.args.get("q", "").strip()
+    if q:
+        statement = statement.where(
+            or_(
+                Bitacora.entidad.ilike(f"%{q}%"),
+                Bitacora.registro.ilike(f"%{q}%"),
+                Bitacora.cambios.ilike(f"%{q}%"),
+            )
+        )
+    if request.args.get("entidad"):
+        statement = statement.where(Bitacora.entidad == request.args["entidad"])
+    if request.args.get("accion"):
+        statement = statement.where(Bitacora.accion == request.args["accion"])
+    if request.args.get("usuario_id"):
+        statement = statement.where(Bitacora.usuario_id == request.args["usuario_id"])
+    return _paginate(statement, lambda item: item.to_dict())
 
 
 @api_bp.get("/catalogo/generos")
@@ -527,26 +549,86 @@ def list_cruces():
     statement = select(Cruce).order_by(Cruce.id.desc())
     q = request.args.get("q", "").strip()
     if q:
-        statement = statement.where(Cruce.codigo.ilike(f"%{q}%"))
+        statement = statement.where(
+            or_(
+                Cruce.codigo.ilike(f"%{q}%"),
+                Cruce.madre_externa_genero.ilike(f"%{q}%"),
+                Cruce.madre_externa_especie.ilike(f"%{q}%"),
+                Cruce.madre_externa_hibrido.ilike(f"%{q}%"),
+                Cruce.madre_externa_descripcion.ilike(f"%{q}%"),
+                Cruce.padre_externo_genero.ilike(f"%{q}%"),
+                Cruce.padre_externo_especie.ilike(f"%{q}%"),
+                Cruce.padre_externo_hibrido.ilike(f"%{q}%"),
+                Cruce.padre_externo_descripcion.ilike(f"%{q}%"),
+            )
+        )
     return _paginate(statement, lambda item: item.to_dict())
 
 
+def _parent_values(data, role: str, item=None):
+    id_field = f"planta_{role}_id"
+    external_field = "madre_externa" if role == "madre" else "padre_externo"
+    prefix = external_field
+    existing_id = getattr(item, id_field) if item else None
+    parent_type = data.get(
+        f"{role}_tipo",
+        "planta"
+        if data.get(id_field, existing_id) is not None
+        else "externo",
+    )
+    if parent_type not in {"planta", "externo"}:
+        raise ValueError(f"El tipo de progenitor {role} no es válido.")
+
+    fields = (
+        "genero",
+        "especie",
+        "hibrido",
+        "cultivar",
+        "codigo",
+        "procedencia",
+        "descripcion",
+    )
+    if parent_type == "planta":
+        plant_id = data.get(id_field, existing_id)
+        if not plant_id or db.session.get(Planta, plant_id) is None:
+            raise ValueError(f"La planta {role} no existe.")
+        values = {id_field: plant_id}
+        values.update({f"{prefix}_{field}": None for field in fields})
+        return values
+
+    external = data.get(
+        external_field,
+        item.progenitor_externo(role) if item else {},
+    )
+    if not isinstance(external, dict):
+        raise ValueError(f"Los datos del progenitor externo {role} no son válidos.")
+    cleaned = {
+        field: str(external.get(field, "") or "").strip() or None
+        for field in fields
+    }
+    if not any(
+        cleaned[field]
+        for field in ("genero", "especie", "hibrido", "descripcion")
+    ):
+        raise ValueError(
+            f"Describe el progenitor externo {role}: indica género, especie, "
+            "híbrido o una descripción."
+        )
+    values = {id_field: None}
+    values.update({f"{prefix}_{field}": value for field, value in cleaned.items()})
+    return values
+
+
 def _cross_values(data, item=None):
-    mother = data.get(
-        "planta_madre_id", item.planta_madre_id if item else None
-    )
-    father = data.get(
-        "planta_padre_id", item.planta_padre_id if item else None
-    )
-    if mother == father:
+    mother_values = _parent_values(data, "madre", item)
+    father_values = _parent_values(data, "padre", item)
+    mother = mother_values["planta_madre_id"]
+    father = father_values["planta_padre_id"]
+    if mother is not None and mother == father:
         raise ValueError("La planta madre y la planta padre deben ser distintas.")
-    if db.session.get(Planta, mother) is None:
-        raise ValueError("La planta madre no existe.")
-    if db.session.get(Planta, father) is None:
-        raise ValueError("La planta padre no existe.")
     return {
-        "planta_madre_id": mother,
-        "planta_padre_id": father,
+        **mother_values,
+        **father_values,
         "fecha_polinizacion": _date(
             data.get(
                 "fecha_polinizacion", item.fecha_polinizacion if item else None
@@ -574,9 +656,7 @@ def create_cruce():
     data, error = _json()
     if error:
         return error
-    if required := _required(
-        data, "codigo", "planta_madre_id", "planta_padre_id", "estado"
-    ):
+    if required := _required(data, "codigo", "estado"):
         return required
     try:
         item = Cruce(codigo=_code(data["codigo"], "CR"), **_cross_values(data))
