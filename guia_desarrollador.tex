@@ -947,6 +947,114 @@ Una estrategia portable consiste en ejecutar un contenedor temporal que archive
 el volumen en una carpeta de respaldos. El nombre real del volumen puede variar
 con el nombre del proyecto Compose; verifíquelo antes.
 
+Para este proyecto resulta más sencillo producir el archivo desde el propio
+contenedor del backend:
+
+\begin{verbatim}
+docker compose exec -T backend \
+  tar -C /app/uploads -czf - . \
+  > imagenes.tar.gz
+\end{verbatim}
+
+Restauración:
+
+\begin{verbatim}
+docker compose exec -T backend \
+  tar -C /app/uploads -xzf - \
+  < imagenes.tar.gz
+docker compose restart backend frontend
+\end{verbatim}
+
+\subsection{Migración completa a otro dispositivo}
+
+El traslado requiere tres elementos: el volcado SQL, el archivo de imágenes y
+la misma versión del código fuente. No copie directamente
+\archivo{/var/lib/mysql}: los archivos físicos del motor no constituyen un
+respaldo portable entre instalaciones.
+
+En el equipo de origen, desde la raíz del proyecto:
+
+\begin{verbatim}
+mkdir -p "$HOME/orquideario-respaldo"
+
+docker compose exec -T mysql sh -c \
+  'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" \
+  --single-transaction --routines --triggers --events \
+  --no-tablespaces --databases orquidearioMAS' \
+  > "$HOME/orquideario-respaldo/orquideario.sql"
+
+docker compose exec -T backend \
+  tar -C /app/uploads -czf - . \
+  > "$HOME/orquideario-respaldo/imagenes.tar.gz"
+
+tar --exclude='.git' --exclude='.venv' \
+  --exclude='frontend/node_modules' --exclude='frontend/dist' \
+  -C "$HOME/Documents" -czf \
+  "$HOME/orquideario-respaldo/Orquideario-MAS.tar.gz" \
+  Orquideario-MAS
+
+cd "$HOME/orquideario-respaldo"
+sha256sum orquideario.sql imagenes.tar.gz \
+  Orquideario-MAS.tar.gz > SHA256SUMS
+\end{verbatim}
+
+Si Docker exige privilegios en el host, anteponga \archivo{sudo} a los comandos
+\archivo{docker compose}. Transfiera la carpeta por un medio cifrado o mediante
+SSH:
+
+\begin{verbatim}
+scp -r "$HOME/orquideario-respaldo" \
+  usuario@NUEVO_DISPOSITIVO:~/
+\end{verbatim}
+
+En el equipo de destino, verifique primero la integridad y extraiga el código:
+
+\begin{verbatim}
+cd "$HOME/orquideario-respaldo"
+sha256sum -c SHA256SUMS
+mkdir -p "$HOME/Documents"
+tar -C "$HOME/Documents" -xzf Orquideario-MAS.tar.gz
+cd "$HOME/Documents/Orquideario-MAS"
+cp .env.example .env
+\end{verbatim}
+
+Edite \archivo{.env} y asigne contraseñas y secretos nuevos. Después inicie
+MySQL, espere su estado saludable e importe el volcado:
+
+\begin{verbatim}
+docker compose up --build -d mysql
+docker compose ps
+
+docker compose exec -T mysql sh -c \
+  'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD"' \
+  < "$HOME/orquideario-respaldo/orquideario.sql"
+\end{verbatim}
+
+Inicie la aplicación, restaure imágenes y realice las verificaciones finales:
+
+\begin{verbatim}
+docker compose up --build -d
+
+docker compose exec -T backend \
+  tar -C /app/uploads -xzf - \
+  < "$HOME/orquideario-respaldo/imagenes.tar.gz"
+
+docker compose restart backend frontend
+docker compose ps
+curl http://localhost:8080/api/health
+
+docker compose exec mysql sh -c \
+  'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" \
+  -e "USE orquidearioMAS; SHOW TABLES;"'
+\end{verbatim}
+
+Los usuarios y sus hashes de contraseña viajan dentro del volcado SQL. Las
+contraseñas de infraestructura en \archivo{.env} pueden cambiar; usar secretos
+JWT y Flask nuevos invalida sesiones anteriores, pero no elimina cuentas ni
+registros. Tras el traslado, compruebe inicio de sesión, conteos, fotografías,
+bitácora y relaciones Planta--Cruce--Lote--Subcultivo antes de retirar el equipo
+original.
+
 \subsection{Política recomendada}
 
 \begin{itemize}

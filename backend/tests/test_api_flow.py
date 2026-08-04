@@ -407,4 +407,5 @@ def test_audit_log_records_create_update_and_delete(authenticated_client):
     }
     assert "password_hash" not in str(events)
     assert events[1]["usuario"]["correo"] == "admin@orquideario.test"
+    assert events[0]["fecha"].endswith("Z")
 from io import BytesIO

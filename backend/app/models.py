@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 from sqlalchemy import (
     Boolean,
@@ -16,6 +16,15 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .extensions import db
+
+
+def _utc_isoformat(value: datetime) -> str:
+    """Serializa las fechas de MySQL como UTC para evitar ambigüedad en el cliente."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    else:
+        value = value.astimezone(timezone.utc)
+    return value.isoformat().replace("+00:00", "Z")
 
 
 class TimestampMixin:
@@ -94,7 +103,7 @@ class Bitacora(db.Model):
             "accion": self.accion,
             "cambios": json.loads(self.cambios),
             "usuario": self.usuario.to_dict() if self.usuario else None,
-            "fecha": self.fecha.isoformat(),
+            "fecha": _utc_isoformat(self.fecha),
         }
 
 
