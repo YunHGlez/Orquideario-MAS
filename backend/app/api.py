@@ -26,6 +26,7 @@ CATALOGOS = {
         "Cosechado",
         "Fallido",
     ],
+    "tipos_cruce": ["normal", "self"],
     "estados_lote": [
         "Planificado",
         "En cultivo",
@@ -620,13 +621,31 @@ def _parent_values(data, role: str, item=None):
 
 
 def _cross_values(data, item=None):
-    mother_values = _parent_values(data, "madre", item)
-    father_values = _parent_values(data, "padre", item)
+    cross_type = data.get("tipo_cruce", item.tipo_cruce if item else "normal")
+    if cross_type not in {"normal", "self"}:
+        raise ValueError("El tipo de cruce no es válido.")
+    if cross_type == "self":
+        plant_id = data.get(
+            "planta_madre_id",
+            data.get("planta_padre_id", item.planta_madre_id if item else None),
+        )
+        if not plant_id or db.session.get(Planta, plant_id) is None:
+            raise ValueError("Selecciona la planta que se autopoliniza.")
+        mother_values = _parent_values(
+            {"madre_tipo": "planta", "planta_madre_id": plant_id}, "madre", item
+        )
+        father_values = _parent_values(
+            {"padre_tipo": "planta", "planta_padre_id": plant_id}, "padre", item
+        )
+    else:
+        mother_values = _parent_values(data, "madre", item)
+        father_values = _parent_values(data, "padre", item)
     mother = mother_values["planta_madre_id"]
     father = father_values["planta_padre_id"]
-    if mother is not None and mother == father:
+    if cross_type != "self" and mother is not None and mother == father:
         raise ValueError("La planta madre y la planta padre deben ser distintas.")
     return {
+        "tipo_cruce": cross_type,
         **mother_values,
         **father_values,
         "fecha_polinizacion": _date(

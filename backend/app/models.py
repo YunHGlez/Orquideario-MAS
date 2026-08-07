@@ -243,13 +243,16 @@ class Cruce(AuditMixin, db.Model):
     __tablename__ = "cruces"
     __table_args__ = (
         CheckConstraint(
-            "planta_madre_id <> planta_padre_id",
+            "tipo_cruce = 'self' OR planta_madre_id <> planta_padre_id",
             name="plantas_distintas",
         ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     codigo: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
+    tipo_cruce: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="normal", server_default="normal"
+    )
     planta_madre_id: Mapped[int | None] = mapped_column(
         ForeignKey("plantas.id", ondelete="RESTRICT"), nullable=True
     )
@@ -319,6 +322,7 @@ class Cruce(AuditMixin, db.Model):
         data = {
             "id": self.id,
             "codigo": self.codigo,
+            "tipo_cruce": self.tipo_cruce,
             "planta_madre": self.planta_madre.to_dict()
             if self.planta_madre
             else None,

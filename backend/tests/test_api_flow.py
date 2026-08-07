@@ -224,6 +224,59 @@ def test_cross_accepts_external_parents_and_preserves_genealogy(authenticated_cl
     assert "Describe el progenitor externo madre" in invalid.json["error"]
 
 
+def test_cross_supports_self_pollination(authenticated_client):
+    client = authenticated_client
+    genero, especie = _catalog(client)
+    plant = _plant(client, "PL-001", genero, especie)
+
+    normal = client.post(
+        "/api/cruces",
+        json={
+            "codigo": 40,
+            "planta_madre_id": plant["id"],
+            "planta_padre_id": plant["id"],
+            "estado": "Planificado",
+        },
+    )
+    assert normal.status_code == 400
+    assert "deben ser distintas" in normal.json["error"]
+
+    self_cross = _post(
+        client,
+        "/api/cruces",
+        codigo=41,
+        tipo_cruce="self",
+        planta_madre_id=plant["id"],
+        planta_padre_id=plant["id"],
+        estado="Polinizado",
+    )
+    assert self_cross["tipo_cruce"] == "self"
+    assert self_cross["planta_madre"]["codigo"] == "PL-001"
+    assert self_cross["planta_padre"]["codigo"] == "PL-001"
+    assert self_cross["madre_resumen"]["codigo"] == "PL-001"
+    assert self_cross["padre_resumen"]["codigo"] == "PL-001"
+
+    lot = _post(
+        client,
+        "/api/lotes",
+        codigo=41,
+        cruce_id=self_cross["id"],
+        estado="En cultivo",
+    )
+    descendant = _plant(
+        client,
+        "PL-141",
+        genero,
+        especie,
+        tipo_origen="Lote in vitro",
+        lote_origen_id=lot["id"],
+    )
+    detail = client.get(f"/api/plantas/{descendant['id']}")
+    assert detail.status_code == 200
+    assert detail.json["progenitores_origen"]["madre"]["codigo"] == "PL-001"
+    assert detail.json["progenitores_origen"]["padre"]["codigo"] == "PL-001"
+
+
 def test_catalog_suggestions_use_existing_plant_values(authenticated_client):
     client = authenticated_client
     genero, especie = _catalog(client)

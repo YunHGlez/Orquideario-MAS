@@ -14,6 +14,7 @@ const emptyExternal = {
 
 const empty = {
   codigo: "",
+  tipo_cruce: "normal",
   madre_tipo: "planta",
   planta_madre_id: "",
   madre_externa: { ...emptyExternal },
@@ -43,12 +44,14 @@ function externalName(external) {
 }
 
 function parentName(cross, role) {
+  if (cross.tipo_cruce === "self") return plantName(cross.planta_madre);
   const plant = role === "madre" ? cross.planta_madre : cross.planta_padre;
   const external = role === "madre" ? cross.madre_externa : cross.padre_externo;
   return plant ? plantName(plant) : externalName(external);
 }
 
 function parentKind(cross, role) {
+  if (cross.tipo_cruce === "self") return "Autopolinización";
   return (role === "madre" ? cross.planta_madre : cross.planta_padre)
     ? "Planta registrada"
     : "Progenitor externo";
@@ -130,10 +133,16 @@ export function Cruces() {
     setError("");
     const payload = {
       ...form,
-      planta_madre_id: form.madre_tipo === "planta"
+      madre_tipo: form.tipo_cruce === "self" ? "planta" : form.madre_tipo,
+      padre_tipo: form.tipo_cruce === "self" ? "planta" : form.padre_tipo,
+      planta_madre_id: form.tipo_cruce === "self"
+        ? Number(form.planta_madre_id)
+        : form.madre_tipo === "planta"
         ? Number(form.planta_madre_id)
         : null,
-      planta_padre_id: form.padre_tipo === "planta"
+      planta_padre_id: form.tipo_cruce === "self"
+        ? Number(form.planta_madre_id)
+        : form.padre_tipo === "planta"
         ? Number(form.planta_padre_id)
         : null,
     };
@@ -179,13 +188,13 @@ export function Cruces() {
                 <header><span className="record-code">{item.codigo}</span><StatusPill>{item.estado}</StatusPill></header>
                 <div className="cross-card__parents">
                   <div>
-                    <span>Madre · {parentKind(item, "madre")}</span>
+                    <span>{item.tipo_cruce === "self" ? "Planta" : "Madre"} · {parentKind(item, "madre")}</span>
                     <strong>{parentName(item, "madre")}</strong>
                   </div>
-                  <span className="cross-symbol">×</span>
+                  <span className="cross-symbol">{item.tipo_cruce === "self" ? "self" : "×"}</span>
                   <div>
-                    <span>Padre · {parentKind(item, "padre")}</span>
-                    <strong>{parentName(item, "padre")}</strong>
+                    <span>{item.tipo_cruce === "self" ? "Resultado" : "Padre"} · {parentKind(item, "padre")}</span>
+                    <strong>{item.tipo_cruce === "self" ? "Autopolinización" : parentName(item, "padre")}</strong>
                   </div>
                 </div>
                 <p>Polinización: {item.fecha_polinizacion || "Sin fecha"}</p>
@@ -213,9 +222,26 @@ export function Cruces() {
             <Field label="Estado">
               <select value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>{states.map((item) => <option key={item}>{item}</option>)}</select>
             </Field>
+            <Field label="Tipo de cruce">
+              <select value={form.tipo_cruce || "normal"} onChange={(e) => setForm({ ...form, tipo_cruce: e.target.value })}>
+                <option value="normal">Cruce normal</option>
+                <option value="self">Self / autopolinización</option>
+              </select>
+            </Field>
 
-            <ParentEditor role="madre" form={form} setForm={setForm} plants={plants} />
-            <ParentEditor role="padre" form={form} setForm={setForm} plants={plants} />
+            {form.tipo_cruce === "self" ? (
+              <Field label="Planta autopolinada" className="field--full">
+                <select required value={form.planta_madre_id} onChange={(e) => setForm({ ...form, planta_madre_id: e.target.value, planta_padre_id: e.target.value })}>
+                  <option value="">Selecciona una planta</option>
+                  {plants.map((item) => <option key={item.id} value={item.id}>{plantName(item)}</option>)}
+                </select>
+              </Field>
+            ) : (
+              <>
+                <ParentEditor role="madre" form={form} setForm={setForm} plants={plants} />
+                <ParentEditor role="padre" form={form} setForm={setForm} plants={plants} />
+              </>
+            )}
 
             <Field label="Fecha de polinización"><input type="date" value={form.fecha_polinizacion || ""} onChange={(e) => setForm({ ...form, fecha_polinizacion: e.target.value })} /></Field>
             <Field label="Cosecha de cápsula"><input type="date" value={form.fecha_cosecha_capsula || ""} onChange={(e) => setForm({ ...form, fecha_cosecha_capsula: e.target.value })} /></Field>
@@ -229,6 +255,7 @@ export function Cruces() {
         <Modal eyebrow="Detalle de cruce" title={detail.codigo} description="Polinización y lotes generados" onClose={() => setDetail(null)}>
           <div className="detail-body">
             <DetailGrid items={[
+              ["Tipo de cruce", detail.tipo_cruce === "self" ? "Self / autopolinización" : "Cruce normal"],
               ["Madre", parentName(detail, "madre")],
               ["Tipo de madre", parentKind(detail, "madre")],
               ["Padre", parentName(detail, "padre")],
@@ -237,8 +264,8 @@ export function Cruces() {
               ["Cosecha de cápsula", detail.fecha_cosecha_capsula || "—"],
               ["Estado", detail.estado],
             ]} />
-            {!detail.planta_madre && <ExternalDetail title="Datos de la madre externa" data={detail.madre_externa} />}
-            {!detail.planta_padre && <ExternalDetail title="Datos del padre externo" data={detail.padre_externo} />}
+            {detail.tipo_cruce !== "self" && !detail.planta_madre && <ExternalDetail title="Datos de la madre externa" data={detail.madre_externa} />}
+            {detail.tipo_cruce !== "self" && !detail.planta_padre && <ExternalDetail title="Datos del padre externo" data={detail.padre_externo} />}
             {detail.observaciones && <DetailSection title="Observaciones"><p>{detail.observaciones}</p></DetailSection>}
             <DetailSection title="Lotes generados">
               {detail.lotes?.length ? <div className="relation-list">{detail.lotes.map((item) => <div key={item.id}><strong>{item.codigo}</strong><StatusPill>{item.estado}</StatusPill></div>)}</div> : <p className="muted">Este cruce aún no ha generado lotes.</p>}

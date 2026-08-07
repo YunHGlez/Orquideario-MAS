@@ -18,6 +18,7 @@ El esquema MySQL registra:
 - Fotografías de plantas almacenadas en un volumen persistente.
 - Plantas individuales que pueden actuar como madre o padre.
 - Cruces dirigidos con plantas existentes o progenitores externos documentados.
+- Autopolinizaciones registradas como cruces de tipo `self`.
 - Varios lotes por cruce y varias plantas originadas por lote.
 - Historial cronológico de subcultivos por lote y origen exacto de cada planta.
 - Progenitores de origen visibles directamente en el listado de plantas.

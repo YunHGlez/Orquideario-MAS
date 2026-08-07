@@ -97,6 +97,7 @@ CREATE TABLE plantas (
 CREATE TABLE cruces (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo VARCHAR(50) NOT NULL UNIQUE,
+    tipo_cruce VARCHAR(20) NOT NULL DEFAULT 'normal',
     planta_madre_id INT NULL,
     planta_padre_id INT NULL,
     madre_externa_genero VARCHAR(100),
@@ -122,7 +123,7 @@ CREATE TABLE cruces (
     fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_modificacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP,
-    CHECK (planta_madre_id <> planta_padre_id),
+    CHECK (tipo_cruce = 'self' OR planta_madre_id <> planta_padre_id),
     FOREIGN KEY (planta_madre_id) REFERENCES plantas(id) ON DELETE RESTRICT,
     FOREIGN KEY (planta_padre_id) REFERENCES plantas(id) ON DELETE RESTRICT,
     FOREIGN KEY (creado_por) REFERENCES usuarios(id) ON DELETE SET NULL,

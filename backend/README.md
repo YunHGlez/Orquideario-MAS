@@ -111,12 +111,15 @@ Los códigos de plantas, cruces y lotes se normalizan respectivamente como
 endpoint de siguiente código ofrece una sugerencia. Una planta debe tener al
 menos género o nombre híbrido, por lo que el género es opcional para híbridos.
 
-En los cruces, cada progenitor puede ser una planta registrada o una referencia
-externa. La API recibe `madre_tipo` y `padre_tipo` con valor `planta` o
-`externo`. Para el segundo caso recibe `madre_externa` o `padre_externo` con
-género, especie, híbrido, cultivar, código, procedencia y descripción. La
-descripción admite texto botánico extenso; al menos género, especie, híbrido o
-descripción debe estar presente.
+En los cruces, `tipo_cruce` puede ser `normal` o `self`. En un cruce normal,
+cada progenitor puede ser una planta registrada o una referencia externa. La
+API recibe `madre_tipo` y `padre_tipo` con valor `planta` o `externo`. Para el
+segundo caso recibe `madre_externa` o `padre_externo` con género, especie,
+híbrido, cultivar, código, procedencia y descripción. La descripción admite
+texto botánico extenso; al menos género, especie, híbrido o descripción debe
+estar presente. En una autopolinización `self`, la API recibe una planta
+registrada en `planta_madre_id` o `planta_padre_id` y la registra como ambos
+progenitores.
 
 Los cambios taxonómicos registran usuario y fechas de creación/modificación.
 No se elimina un taxón utilizado. Una especie sin plantas puede moverse a otro
