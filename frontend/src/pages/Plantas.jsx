@@ -8,7 +8,8 @@ import { useAuth } from "../context/AuthContext";
 
 const empty = {
   codigo: "", genero_id: "", especie_id: "", hibrido: "", cultivar: "",
-  fecha_ingreso: "", tipo_origen: "Adquirida", lote_origen_id: "",
+  subespecie: "", forma: "", mote: "", colector: "", numero_colecta: "",
+  fecha_ingreso: "", lote_origen_id: "",
   subcultivo_origen_id: "",
   estado: "Activa", ubicacion: "", observaciones: "", imagen: "",
 };
@@ -116,7 +117,7 @@ export function Plantas() {
     setError("");
     const payload = {
       ...form,
-      genero_id: form.genero_id ? Number(form.genero_id) : null,
+      genero_id: Number(form.genero_id),
       especie_id: form.especie_id ? Number(form.especie_id) : null,
       lote_origen_id: form.lote_origen_id ? Number(form.lote_origen_id) : null,
       subcultivo_origen_id: form.subcultivo_origen_id
@@ -207,14 +208,14 @@ export function Plantas() {
       />
       <Notice>{error}</Notice>
       <div className="toolbar">
-        <Search value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Código, género, híbrido o cultivar…" />
+        <Search value={query} onChange={(value) => { setQuery(value); setPage(1); }} placeholder="Código, género, especie, mote o colector…" />
         <span className="result-count">{data?.total || 0} plantas</span>
       </div>
       {loading ? <Loading /> : data?.items.length ? (
         <>
           <div className="card-table plant-table">
             <div className="card-table__head">
-              <span>Planta</span><span>Identificación</span><span>Padres</span><span>Origen</span><span>Estado</span><span />
+              <span>Planta</span><span>Identificación</span><span>Padres</span><span>Procedencia</span><span>Estado</span><span />
             </div>
             {data.items.map((item) => (
               <article className="card-table__row clickable-row" key={item.id} onClick={() => openDetail(item.id)}>
@@ -223,11 +224,11 @@ export function Plantas() {
                   <strong className="record-code">{item.codigo}</strong>
                 </div>
                 <div className="botanical-name">
-                  <strong>{item.genero?.nombre || item.hibrido || "Sin identificación"} {item.especie && <em>{item.especie.nombre}</em>}</strong>
-                  <span>{[item.hibrido, item.cultivar].filter(Boolean).join(" · ") || "Sin híbrido o cultivar"}</span>
+                  <strong>{item.genero?.nombre || "Sin género"} {item.especie && <em>{item.especie.nombre}</em>}</strong>
+                  <span>{[item.subespecie && `subsp. ${item.subespecie}`, item.forma && `f. ${item.forma}`, item.cultivar, item.mote].filter(Boolean).join(" · ") || item.hibrido || "Sin datos adicionales"}</span>
                 </div>
                 <span className="plant-parents">{item.progenitores_origen ? `♀ ${parentLabel(item.progenitores_origen.madre)} · ♂ ${parentLabel(item.progenitores_origen.padre)}` : "Sin padres registrados"}</span>
-                <span>{item.lote_origen_id ? `Lote ${catalog.lotes.find((l) => l.id === item.lote_origen_id)?.codigo || item.lote_origen_id}` : item.tipo_origen}</span>
+                <span>{item.lote_origen_id ? `Lote ${catalog.lotes.find((l) => l.id === item.lote_origen_id)?.codigo || item.lote_origen_id}` : "Sin lote"}</span>
                 <StatusPill>{item.estado}</StatusPill>
                 <Button variant="quiet" onClick={(event) => { event.stopPropagation(); openDetail(item.id); }}>Ver detalle</Button>
               </article>
@@ -250,13 +251,16 @@ export function Plantas() {
       )}
 
       {detail && (
-        <Modal eyebrow="Detalle de planta" title={detail.codigo} description={`${detail.genero?.nombre || detail.hibrido || "Sin género"} ${detail.especie?.nombre || ""}`} onClose={() => setDetail(null)}>
+        <Modal eyebrow="Detalle de planta" title={detail.codigo} description={`${detail.genero?.nombre || "Sin género"} ${detail.especie?.nombre || ""}`} onClose={() => setDetail(null)}>
           <div className="detail-body">
             {detail.imagen && <img className="plant-detail-image" src={detail.imagen} alt={`Planta ${detail.codigo}`} />}
             <DetailGrid items={[
               ["Híbrido", detail.hibrido || "—"], ["Cultivar", detail.cultivar || "—"],
+              ["Subespecie", detail.subespecie || "—"], ["Forma", detail.forma || "—"],
+              ["Mote", detail.mote || "—"], ["Colector", detail.colector || "—"],
+              ["Número de colecta", detail.numero_colecta || "s/n"],
               ["Fecha de ingreso", detail.fecha_ingreso || "—"], ["Estado", detail.estado],
-              ["Tipo de origen", detail.tipo_origen], ["Ubicación", detail.ubicacion || "—"],
+              ["Ubicación", detail.ubicacion || "—"],
               ["Lote de origen", detail.lote_origen?.codigo || "Sin lote"],
               ["Subcultivo de origen", detail.subcultivo_origen ? `#${detail.subcultivo_origen.numero_subcultivo} · ${detail.subcultivo_origen.fecha}` : "Sin subcultivo"],
             ]} />
@@ -322,9 +326,9 @@ function PlantForm({ form, setForm, catalog, species, imageFile, setImageFile, o
         <div className="prefixed-input"><span>PL-</span><input required min="1" type="number" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value })} placeholder="1" /></div>
       </Field>
       <Field label="Fecha de ingreso"><input type="date" value={form.fecha_ingreso || ""} onChange={(e) => setForm({ ...form, fecha_ingreso: e.target.value })} /></Field>
-      <Field label="Género" hint="Opcional si indicas un híbrido">
-        <select value={form.genero_id} onChange={(e) => setForm({ ...form, genero_id: e.target.value, especie_id: "" })}>
-          <option value="">Sin género</option>
+      <Field label="Género">
+        <select required value={form.genero_id} onChange={(e) => setForm({ ...form, genero_id: e.target.value, especie_id: "" })}>
+          <option value="">Selecciona un género</option>
           {catalog.generos.map((item) => <option key={item.id} value={item.id}>{item.nombre}</option>)}
         </select>
       </Field>
@@ -346,11 +350,13 @@ function PlantForm({ form, setForm, catalog, species, imageFile, setImageFile, o
         <span>También puedes renombrar, mover o eliminar registros existentes.</span>
         <Button type="button" variant="quiet" onClick={onManageTaxonomy}>Administrar géneros y especies</Button>
       </div>
-      <Field label="Nombre híbrido" hint="Obligatorio cuando no se asigna género"><input list="hibridos" value={form.hibrido || ""} onChange={(e) => setForm({ ...form, hibrido: e.target.value })} /><datalist id="hibridos">{catalog.options.hibridos?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field label="Nombre híbrido"><input list="hibridos" value={form.hibrido || ""} onChange={(e) => setForm({ ...form, hibrido: e.target.value })} /><datalist id="hibridos">{catalog.options.hibridos?.map((item) => <option key={item} value={item} />)}</datalist></Field>
       <Field label="Cultivar"><input list="cultivares" value={form.cultivar || ""} onChange={(e) => setForm({ ...form, cultivar: e.target.value })} /><datalist id="cultivares">{catalog.options.cultivares?.map((item) => <option key={item} value={item} />)}</datalist></Field>
-      <Field label="Tipo de origen">
-        <select required value={form.tipo_origen} onChange={(e) => setForm({ ...form, tipo_origen: e.target.value })}>{catalog.options.tipos_origen?.map((item) => <option key={item}>{item}</option>)}</select>
-      </Field>
+      <Field label="Subespecie"><input list="subespecies" value={form.subespecie || ""} onChange={(e) => setForm({ ...form, subespecie: e.target.value })} /><datalist id="subespecies">{catalog.options.subespecies?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field label="Forma"><input list="formas" value={form.forma || ""} onChange={(e) => setForm({ ...form, forma: e.target.value })} /><datalist id="formas">{catalog.options.formas?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field label="Mote"><input list="motes" value={form.mote || ""} onChange={(e) => setForm({ ...form, mote: e.target.value })} /><datalist id="motes">{catalog.options.motes?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field label="Colector"><input list="colectores" value={form.colector || ""} onChange={(e) => setForm({ ...form, colector: e.target.value })} /><datalist id="colectores">{catalog.options.colectores?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field label="Número de colecta" hint="Acepta texto como s/n"><input list="numeros-colecta" value={form.numero_colecta || ""} onChange={(e) => setForm({ ...form, numero_colecta: e.target.value })} /><datalist id="numeros-colecta">{catalog.options.numeros_colecta?.map((item) => <option key={item} value={item} />)}</datalist></Field>
       <Field label="Lote de origen" hint="Opcional">
         <select value={form.lote_origen_id || ""} onChange={(e) => setForm({ ...form, lote_origen_id: e.target.value, subcultivo_origen_id: "" })}><option value="">Sin lote</option>{catalog.lotes.map((item) => <option key={item.id} value={item.id}>{item.codigo}</option>)}</select>
       </Field>

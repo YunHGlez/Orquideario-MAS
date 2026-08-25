@@ -157,12 +157,16 @@ class Planta(AuditMixin, db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     codigo: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
-    genero_id: Mapped[int | None] = mapped_column(ForeignKey("generos.id"))
+    genero_id: Mapped[int] = mapped_column(ForeignKey("generos.id"), nullable=False)
     especie_id: Mapped[int | None] = mapped_column(ForeignKey("especies.id"))
     hibrido: Mapped[str | None] = mapped_column(String(150))
     cultivar: Mapped[str | None] = mapped_column(String(150))
+    subespecie: Mapped[str | None] = mapped_column(String(100))
+    forma: Mapped[str | None] = mapped_column(String(100))
+    mote: Mapped[str | None] = mapped_column(String(150))
+    colector: Mapped[str | None] = mapped_column(String(150))
+    numero_colecta: Mapped[str | None] = mapped_column(String(100))
     fecha_ingreso: Mapped[date | None] = mapped_column(Date)
-    tipo_origen: Mapped[str] = mapped_column(String(50), nullable=False)
     lote_origen_id: Mapped[int | None] = mapped_column(
         ForeignKey("lotes.id", ondelete="RESTRICT", use_alter=True)
     )
@@ -201,10 +205,14 @@ class Planta(AuditMixin, db.Model):
             "especie": self.especie.to_dict() if self.especie else None,
             "hibrido": self.hibrido,
             "cultivar": self.cultivar,
+            "subespecie": self.subespecie,
+            "forma": self.forma,
+            "mote": self.mote,
+            "colector": self.colector,
+            "numero_colecta": self.numero_colecta,
             "fecha_ingreso": self.fecha_ingreso.isoformat()
             if self.fecha_ingreso
             else None,
-            "tipo_origen": self.tipo_origen,
             "lote_origen_id": self.lote_origen_id,
             "subcultivo_origen_id": self.subcultivo_origen_id,
             "estado": self.estado,

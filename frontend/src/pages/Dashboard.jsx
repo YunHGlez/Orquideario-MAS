@@ -90,7 +90,7 @@ export function Dashboard() {
                       </span>
                       <div>
                         <strong>{item.codigo}</strong>
-                        <span>{item.genero?.nombre || item.hibrido || "Sin género"} {item.especie?.nombre || ""}</span>
+                        <span>{item.genero?.nombre || "Sin género"} {item.especie?.nombre || ""}</span>
                       </div>
                       <StatusPill>{item.estado}</StatusPill>
                     </div>

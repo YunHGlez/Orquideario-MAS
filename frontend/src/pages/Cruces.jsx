@@ -29,7 +29,7 @@ const empty = {
 
 function plantName(plant) {
   if (!plant) return "—";
-  return `${plant.codigo} · ${plant.genero?.nombre || plant.hibrido || "Sin género"} ${plant.especie?.nombre || ""}`.trim();
+  return `${plant.codigo} · ${plant.genero?.nombre || "Sin género"} ${plant.especie?.nombre || ""}`.trim();
 }
 
 function externalName(external) {

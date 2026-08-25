@@ -108,8 +108,10 @@ usuario y fecha. Nunca almacena `password_hash`. Sus filtros aceptan `q`,
 
 Los códigos de plantas, cruces y lotes se normalizan respectivamente como
 `PL-001`, `CR-001` y `LT-001`. La parte numérica puede elegirse manualmente; el
-endpoint de siguiente código ofrece una sugerencia. Una planta debe tener al
-menos género o nombre híbrido, por lo que el género es opcional para híbridos.
+endpoint de siguiente código ofrece una sugerencia. Una planta debe tener género
+obligatorio y puede completar especie, subespecie, forma, híbrido, cultivar,
+mote, colector y número de colecta. El número de colecta se guarda como texto
+para admitir valores como `s/n`.
 
 En los cruces, `tipo_cruce` puede ser `normal` o `self`. En un cruce normal,
 cada progenitor puede ser una planta registrada o una referencia externa. La

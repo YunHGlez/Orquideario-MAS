@@ -151,10 +151,11 @@ El menú lateral contiene las siguientes secciones:
 
   \item[\menu{Plantas}]
   Colección de plantas individuales, identificación botánica, fotografías,
-  origen y participación en cruces.
+  procedencia por lote o subcultivo y participación en cruces.
 
   \item[\menu{Cruces}]
-  Eventos de polinización entre una planta madre y una planta padre.
+  Eventos de polinización entre una planta madre y una planta padre, incluyendo
+  autopolinizaciones.
 
   \item[\menu{Lotes y siembras}]
   Unidades de producción originadas por un cruce.
@@ -202,15 +203,16 @@ La sección \menu{Plantas} muestra, sin necesidad de abrir el detalle:
 
 \begin{itemize}
   \item código y miniatura de la fotografía;
-  \item género, especie, nombre híbrido y cultivar;
+  \item género, especie, subespecie, forma, nombre híbrido, cultivar y mote;
   \item planta madre y planta padre, cuando se conoce el cruce de origen;
-  \item lote o tipo de origen;
+  \item lote de procedencia, cuando existe;
   \item estado actual.
 \end{itemize}
 
-Use el buscador para localizar plantas por código, género, especie, híbrido o
-cultivar. Presione \boton{Ver detalle} para consultar toda la información, la
-fotografía ampliada y los cruces en los que la planta ha participado.
+Use el buscador para localizar plantas por código, género, especie, mote,
+colector o número de colecta. Presione \boton{Ver detalle} para consultar toda
+la información, la fotografía ampliada y los cruces en los que la planta ha
+participado.
 
 \subsection{Registrar una planta}
 
@@ -219,15 +221,16 @@ fotografía ampliada y los cruces en los que la planta ha participado.
   \item Presione \boton{Nueva planta}.
   \item Revise el número sugerido o escriba otro número disponible.
   \item Capture la identificación botánica.
-  \item Indique el origen, estado y demás datos disponibles.
+  \item Indique estado, procedencia por lote o subcultivo y demás datos
+  disponibles.
   \item Seleccione una fotografía si existe.
   \item Presione \boton{Guardar planta}.
 \end{enumerate}
 
-Los campos de origen funcionan de la siguiente manera:
+Los campos de procedencia funcionan de la siguiente manera:
 
 \begin{itemize}
-  \item una planta adquirida puede no tener lote ni subcultivo de origen;
+  \item una planta sin lote conocido puede dejar vacío el lote de origen;
   \item una planta obtenida \textit{in vitro} puede apuntar a un lote;
   \item el subcultivo de origen es opcional;
   \item al seleccionar un subcultivo, el sistema asigna automáticamente su lote;
@@ -236,13 +239,16 @@ Los campos de origen funcionan de la siguiente manera:
 
 \subsection{Identificación botánica e híbridos}
 
-El género y la especie se conservan como datos relacionados. La especie es
-opcional. El género también puede dejarse vacío cuando se proporciona un
-\textbf{nombre híbrido}; toda planta debe tener, por lo menos, un género o un
-nombre híbrido.
+El género es obligatorio para toda planta. La especie es opcional y debe
+pertenecer al género seleccionado. También pueden registrarse subespecie, forma,
+nombre híbrido, cultivar, mote, colector y número de colecta.
 
-El cultivar es independiente y opcional. Los valores utilizados anteriormente
-se ofrecen como sugerencias en capturas posteriores.
+El nombre híbrido queda como un dato adicional de identificación. Para híbridos
+sin género determinado o de manejo especial, use un género operativo del
+catálogo, por ejemplo el género híbrido aceptado o \emph{Sin identificar}. El
+campo número de colecta acepta texto, por lo que puede capturarse como
+\codigo{s/n} cuando no exista un número formal. Los valores utilizados
+anteriormente se ofrecen como sugerencias en capturas posteriores.
 
 \subsection{Fotografías}
 
@@ -307,8 +313,10 @@ Un cruce representa un evento de polinización.
 \begin{enumerate}
   \item Entre a \menu{Cruces} y presione \boton{Nuevo cruce}.
   \item Revise el número sugerido.
+  \item Seleccione el tipo de cruce: normal o \textbf{Self / autopolinización}.
   \item Para cada progenitor elija \textbf{Planta registrada} o
-  \textbf{Progenitor externo}.
+  \textbf{Progenitor externo}, cuando se trate de un cruce normal.
+  \item Si es una autopolinización, seleccione una sola planta registrada.
   \item Si es externo, anote los datos disponibles: género, especie, híbrido,
   cultivar, código o etiqueta, procedencia y descripción botánica.
   \item Capture las fechas de polinización y cosecha de cápsula, si se conocen.
@@ -317,9 +325,12 @@ Un cruce representa un evento de polinización.
 \end{enumerate}
 
 Una planta registrada puede participar en varios cruces y desempeñar diferentes
-roles. Cuando el ejemplar no pertenece a la colección, la descripción botánica
-permite documentar con amplitud sus rasgos, identificación incierta y
-procedencia sin crear una planta ficticia.
+roles. En cruces normales, si la madre y el padre son plantas registradas, deben
+ser plantas distintas. Cuando el evento sea una autopolinización, seleccione el
+tipo \textbf{Self / autopolinización}; el sistema registrará la misma planta
+como madre y padre. Cuando el ejemplar no pertenece a la colección, la
+descripción botánica permite documentar con amplitud sus rasgos, identificación
+incierta y procedencia sin crear una planta ficticia.
 
 El detalle de un cruce muestra ambos progenitores y los lotes generados. No se
 puede eliminar un cruce que ya tenga lotes.
@@ -363,13 +374,18 @@ datos anteriores no se sobrescriben, por lo que se conserva el historial.
   \item Presione \boton{Nuevo subcultivo}.
   \item Seleccione el lote.
   \item Deje vacío el número para asignarlo automáticamente o indique otro.
-  \item Capture fecha, medio de cultivo, etapa, cantidades y número de frascos.
+  \item Capture fecha, medio de cultivo, etapa, cantidades y cantidad de
+  frascos.
   \item Indique responsable, estado y observaciones.
   \item Guarde el registro.
 \end{enumerate}
 
 La numeración es secuencial dentro de cada lote. El detalle identifica el lote
 al que pertenece el subcultivo.
+
+Las etapas disponibles para subcultivos son: siembra, protocormo,
+graminiforme, brote y órganos. El medio de cultivo se captura como campo
+abierto y puede reutilizar valores registrados anteriormente.
 
 No puede eliminarse un subcultivo utilizado como origen de una planta.
 
@@ -488,16 +504,22 @@ servicio backend. No comparta contraseñas.
   \item[Progenitor]
   Rol de una planta que participa como madre o padre en un cruce.
   \item[Cruce]
-  Evento de polinización entre dos plantas.
+  Evento de polinización entre progenitores. Puede ser normal o de tipo
+  \emph{self} cuando se registra una autopolinización.
   \item[Lote]
   Material vegetal de un cruce manejado como unidad de producción.
   \item[Subcultivo]
   Transferencia, división o cambio de medio realizado sobre un lote.
   \item[Nombre híbrido]
-  Nombre utilizado para identificar una planta híbrida; puede registrarse sin
-  género cuando esa sea la identificación disponible.
+  Nombre utilizado para identificar una planta híbrida. Se registra como dato
+  adicional; el género de la planta sigue siendo obligatorio.
   \item[Cultivar]
   Nombre que distingue una selección cultivada dentro de un taxón.
+  \item[Mote]
+  Nombre corto, apodo o referencia interna usada para reconocer una planta.
+  \item[Número de colecta]
+  Identificador asociado a la colecta. Puede registrarse como texto, incluyendo
+  \codigo{s/n} cuando no exista número.
 \end{description}
 
 \vfill

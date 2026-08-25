@@ -20,7 +20,6 @@ def _plant(client, code, genero, especie, **extra):
         "codigo": code,
         "genero_id": genero["id"],
         "especie_id": especie["id"],
-        "tipo_origen": "Adquirida",
         "estado": "Activa",
         **extra,
     }
@@ -50,7 +49,7 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         fecha_siembra="2026-07-25",
         cantidad_inicial=50,
         cantidad_actual=48,
-        etapa_actual="Germinación",
+        etapa_actual="Protocormo",
         estado="En cultivo",
     )
     subculture = _post(
@@ -59,7 +58,7 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         lote_id=lot["id"],
         fecha="2026-08-20",
         medio_cultivo="Knudson C",
-        etapa="Protocormos",
+        etapa="Protocormo",
         cantidad_transferida=40,
         numero_frascos=8,
         estado="Activo",
@@ -69,7 +68,6 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         "PL-100",
         genero,
         especie,
-        tipo_origen="Lote in vitro",
         subcultivo_origen_id=subculture["id"],
     )
     second_cross = _post(
@@ -146,7 +144,6 @@ def test_plant_rejects_subculture_from_a_different_lot(authenticated_client):
             "codigo": "PL-100",
             "genero_id": genero["id"],
             "especie_id": especie["id"],
-            "tipo_origen": "Lote in vitro",
             "estado": "Activa",
             "lote_origen_id": second_lot["id"],
             "subcultivo_origen_id": subculture["id"],
@@ -199,7 +196,6 @@ def test_cross_accepts_external_parents_and_preserves_genealogy(authenticated_cl
         "PL-131",
         genero,
         especie,
-        tipo_origen="Lote in vitro",
         lote_origen_id=lot["id"],
     )
     detail = client.get(f"/api/plantas/{descendant['id']}")
@@ -268,7 +264,6 @@ def test_cross_supports_self_pollination(authenticated_client):
         "PL-141",
         genero,
         especie,
-        tipo_origen="Lote in vitro",
         lote_origen_id=lot["id"],
     )
     detail = client.get(f"/api/plantas/{descendant['id']}")
@@ -349,9 +344,12 @@ def test_taxonomy_can_be_managed_safely(authenticated_client):
     assert client.delete(f"/api/catalogo/generos/{other_genus['id']}").status_code == 204
 
 
-def test_codes_hybrid_without_genus_and_image_upload(authenticated_client, app, tmp_path):
+def test_codes_required_genus_extra_plant_fields_and_image_upload(
+    authenticated_client, app, tmp_path
+):
     client = authenticated_client
     app.config["UPLOAD_FOLDER"] = str(tmp_path)
+    genero, especie = _catalog(client)
 
     next_code = client.get("/api/codigos/siguiente/plantas")
     assert next_code.status_code == 200
@@ -361,26 +359,34 @@ def test_codes_hybrid_without_genus_and_image_upload(authenticated_client, app, 
         client,
         "/api/plantas",
         codigo=7,
-        genero_id=None,
-        especie_id=None,
+        genero_id=genero["id"],
+        especie_id=especie["id"],
         hibrido="Cattleya Tropical Aurora",
-        tipo_origen="Adquirida",
+        subespecie="mexicana",
+        forma="alba",
+        mote="madre blanca",
+        colector="M. Soto",
+        numero_colecta="s/n",
         estado="Activa",
     )
     assert plant["codigo"] == "PL-007"
-    assert plant["genero"] is None
+    assert plant["genero"]["nombre"] == "Cattleya"
     assert plant["hibrido"] == "Cattleya Tropical Aurora"
+    assert plant["subespecie"] == "mexicana"
+    assert plant["forma"] == "alba"
+    assert plant["mote"] == "madre blanca"
+    assert plant["colector"] == "M. Soto"
+    assert plant["numero_colecta"] == "s/n"
 
     missing_identity = client.post(
         "/api/plantas",
         json={
             "codigo": 8,
-            "tipo_origen": "Adquirida",
             "estado": "Activa",
         },
     )
     assert missing_identity.status_code == 400
-    assert "género o un nombre híbrido" in missing_identity.json["error"]
+    assert "género es obligatorio" in missing_identity.json["error"]
 
     uploaded = client.post(
         "/api/plantas/imagenes",

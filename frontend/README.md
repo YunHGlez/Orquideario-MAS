@@ -8,13 +8,15 @@ Router.
 - Inicio de sesión con cookies seguras y CSRF.
 - Resumen del inventario.
 - Captura de géneros y especies desde el mismo formulario de plantas.
-- Identificación por género, especie, híbrido y cultivar.
+- Identificación por género obligatorio, especie, subespecie, forma, híbrido,
+  cultivar, mote, colector y número de colecta.
 - Selección opcional del lote y subcultivo de origen de cada planta.
 - Sugerencia del siguiente código; el formulario solo solicita su parte numérica.
 - Carga de fotografías con miniatura en el listado y vista ampliada en el detalle.
 - Progenitores de origen visibles en el listado de plantas.
 - Registro de plantas, cruces, lotes y subcultivos.
 - Selección independiente de progenitor registrado o externo para cada cruce.
+- Registro de autopolinizaciones mediante cruces de tipo `self`.
 - Descripción botánica detallada de progenitores que no están en la colección.
 - Detalles relacionados de origen y participación genealógica.
 - Modificación y eliminación segura de registros.

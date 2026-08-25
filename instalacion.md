@@ -215,9 +215,10 @@ interfaz opcional para consultar y administrar MySQL.
 
 La información puede registrarse en este orden:
 
-1. Planta individual; su género y especie pueden seleccionarse o crearse en el
-   mismo formulario.
-2. Cruce entre una planta madre y una planta padre.
+1. Planta individual; su género obligatorio y especie pueden seleccionarse o
+   crearse en el mismo formulario.
+2. Cruce normal entre una planta madre y una planta padre, o autopolinización
+   de tipo `self`.
 3. Uno o varios lotes generados por el cruce.
 4. Historial de subcultivos de cada lote.
 5. Plantas individualizadas que apuntan opcionalmente al lote y al subcultivo
@@ -225,8 +226,9 @@ La información puede registrarse en este orden:
 
 No existe una sección separada de Catálogo. Los géneros y especies se crean
 desde **Plantas → Nueva planta** y quedan disponibles para registros
-posteriores. Los híbridos, cultivares, ubicaciones, medios de cultivo y
-responsables existentes se ofrecen automáticamente como sugerencias.
+posteriores. Los híbridos, cultivares, subespecies, formas, motes, colectores,
+números de colecta, ubicaciones, medios de cultivo y responsables existentes se
+ofrecen automáticamente como sugerencias.
 
 Desde **Plantas → Administrar taxonomía** se pueden buscar, crear y renombrar
 géneros y especies. También se pueden mover especies sin plantas a otro género.
@@ -239,11 +241,17 @@ se captura la parte numérica y el sistema agrega `PL-`, `CR-` o `LT-`. Los
 subcultivos muestran `S-` y se numeran dentro de su lote. La sugerencia puede
 reemplazarse por otro número disponible.
 
-El género de una planta puede dejarse vacío cuando se registra un nombre
-híbrido. Debe existir al menos uno de esos dos datos.
+El género de una planta es obligatorio. El nombre híbrido permanece como dato
+adicional de identificación; para híbridos sin género determinado puede usarse
+un género operativo del catálogo, como el género híbrido aceptado o `Sin
+identificar`. El número de colecta se guarda como texto y puede capturarse como
+`s/n`.
 
 Si se selecciona un subcultivo de origen, el sistema asigna automáticamente su
 lote. No permite combinar un subcultivo con un lote distinto.
+
+Las etapas específicas de subcultivo son `Siembra`, `Protocormo`,
+`Graminiforme`, `Brote` y `Órganos`. El medio de cultivo es un campo abierto.
 
 ### Consultar el origen y la genealogía de las plantas
 
@@ -253,12 +261,21 @@ plantas que originaron el cruce:
 ```sql
 SELECT
     p.codigo AS planta,
+    g.nombre AS genero,
+    e.nombre AS especie,
+    p.subespecie,
+    p.forma,
+    p.mote,
+    p.colector,
+    p.numero_colecta,
     l.codigo AS lote,
     s.numero_subcultivo AS subcultivo,
     c.codigo AS cruce,
     madre.codigo AS planta_madre,
     padre.codigo AS planta_padre
 FROM plantas AS p
+JOIN generos AS g ON g.id = p.genero_id
+LEFT JOIN especies AS e ON e.id = p.especie_id
 LEFT JOIN lotes AS l ON l.id = p.lote_origen_id
 LEFT JOIN subcultivos AS s ON s.id = p.subcultivo_origen_id
 LEFT JOIN cruces AS c ON c.id = l.cruce_id
@@ -269,9 +286,9 @@ ORDER BY p.codigo;
 
 ### Datos iniciales
 
-El esquema crea los roles `Administrador`, `Editor` y `Consulta`. Los estados,
-tipos de origen y etapas se presentan como opciones de la aplicación y se
-guardan directamente en cada registro.
+El esquema crea los roles `Administrador`, `Editor` y `Consulta`. Los estados
+y etapas se presentan como opciones de la aplicación y se guardan directamente
+en cada registro.
 
 El primer usuario administrador se crea con el comando `create-admin`. Las
 contraseñas se transforman con el generador seguro de Werkzeug y nunca se

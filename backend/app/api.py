@@ -17,7 +17,6 @@ api_bp = Blueprint("api", __name__)
 EDIT_ROLES = ("Administrador", "Editor")
 
 CATALOGOS = {
-    "tipos_origen": ["Adquirida", "Lote in vitro", "Donación", "Otro"],
     "estados_planta": ["Activa", "En observación", "Baja"],
     "estados_cruce": [
         "Planificado",
@@ -42,6 +41,13 @@ CATALOGOS = {
         "Multiplicación",
         "Enraizamiento",
         "Aclimatación",
+    ],
+    "etapas_subcultivo": [
+        "Siembra",
+        "Protocormo",
+        "Graminiforme",
+        "Brote",
+        "Órganos",
     ],
 }
 
@@ -163,9 +169,7 @@ def _delete(instance, conflict_message: str):
 
 def _validate_taxon(genero_id, especie_id):
     if not genero_id:
-        if especie_id:
-            return "No se puede asignar una especie sin género."
-        return None
+        return "El género es obligatorio."
     genero = db.session.get(Genero, genero_id)
     if genero is None:
         return "El género indicado no existe."
@@ -400,6 +404,11 @@ def catalog_options():
         **CATALOGOS,
         hibridos=distinct(Planta.hibrido),
         cultivares=distinct(Planta.cultivar),
+        subespecies=distinct(Planta.subespecie),
+        formas=distinct(Planta.forma),
+        motes=distinct(Planta.mote),
+        colectores=distinct(Planta.colector),
+        numeros_colecta=distinct(Planta.numero_colecta),
         ubicaciones=distinct(Planta.ubicacion),
         medios_cultivo=distinct(Subcultivo.medio_cultivo),
         responsables=distinct(Subcultivo.responsable),
@@ -422,6 +431,11 @@ def list_plantas():
                     Especie.nombre.ilike(f"%{q}%"),
                     Planta.hibrido.ilike(f"%{q}%"),
                     Planta.cultivar.ilike(f"%{q}%"),
+                    Planta.subespecie.ilike(f"%{q}%"),
+                    Planta.forma.ilike(f"%{q}%"),
+                    Planta.mote.ilike(f"%{q}%"),
+                    Planta.colector.ilike(f"%{q}%"),
+                    Planta.numero_colecta.ilike(f"%{q}%"),
                 )
             )
         )
@@ -438,8 +452,6 @@ def _plant_values(data, item=None):
     if error := _validate_taxon(genero_id, especie_id):
         raise ValueError(error)
     hibrido = data.get("hibrido", item.hibrido if item else None) or None
-    if not genero_id and not hibrido:
-        raise ValueError("Indica un género o un nombre híbrido.")
     lote_id = data.get("lote_origen_id", item.lote_origen_id if item else None) or None
     if lote_id and db.session.get(Lote, lote_id) is None:
         raise ValueError("El lote de origen indicado no existe.")
@@ -464,12 +476,18 @@ def _plant_values(data, item=None):
         "especie_id": especie_id,
         "hibrido": hibrido,
         "cultivar": data.get("cultivar", item.cultivar if item else None) or None,
+        "subespecie": data.get("subespecie", item.subespecie if item else None)
+        or None,
+        "forma": data.get("forma", item.forma if item else None) or None,
+        "mote": data.get("mote", item.mote if item else None) or None,
+        "colector": data.get("colector", item.colector if item else None) or None,
+        "numero_colecta": data.get(
+            "numero_colecta", item.numero_colecta if item else None
+        )
+        or None,
         "fecha_ingreso": _date(
             data.get("fecha_ingreso", item.fecha_ingreso if item else None),
             "fecha_ingreso",
-        ),
-        "tipo_origen": data.get(
-            "tipo_origen", item.tipo_origen if item else "Adquirida"
         ),
         "lote_origen_id": lote_id,
         "subcultivo_origen_id": subcultivo_id,
@@ -489,7 +507,7 @@ def create_planta():
     data, error = _json()
     if error:
         return error
-    if required := _required(data, "codigo", "tipo_origen", "estado"):
+    if required := _required(data, "codigo", "estado"):
         return required
     try:
         item = Planta(codigo=_code(data["codigo"], "PL"), **_plant_values(data))

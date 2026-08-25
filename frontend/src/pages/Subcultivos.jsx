@@ -102,10 +102,10 @@ export function Subcultivos() {
           <Field label="Fecha"><input required type="date" value={form.fecha || ""} onChange={(e) => setForm({ ...form, fecha: e.target.value })} /></Field>
           <Field label="Estado"><select value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>{options.estados_subcultivo?.map((item) => <option key={item}>{item}</option>)}</select></Field>
           <Field label="Medio de cultivo"><input list="medios" value={form.medio_cultivo || ""} onChange={(e) => setForm({ ...form, medio_cultivo: e.target.value })} /><datalist id="medios">{options.medios_cultivo?.map((item) => <option key={item} value={item} />)}</datalist></Field>
-          <Field label="Etapa"><input list="etapas-sub" value={form.etapa || ""} onChange={(e) => setForm({ ...form, etapa: e.target.value })} /><datalist id="etapas-sub">{options.etapas?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+          <Field label="Etapa"><input list="etapas-sub" value={form.etapa || ""} onChange={(e) => setForm({ ...form, etapa: e.target.value })} /><datalist id="etapas-sub">{options.etapas_subcultivo?.map((item) => <option key={item} value={item} />)}</datalist></Field>
           <Field label="Cantidad transferida"><input min="0" type="number" value={form.cantidad_transferida} onChange={(e) => setForm({ ...form, cantidad_transferida: e.target.value })} /></Field>
           <Field label="Cantidad descartada"><input min="0" type="number" value={form.cantidad_descartada} onChange={(e) => setForm({ ...form, cantidad_descartada: e.target.value })} /></Field>
-          <Field label="Número de frascos"><input min="0" type="number" value={form.numero_frascos} onChange={(e) => setForm({ ...form, numero_frascos: e.target.value })} /></Field>
+          <Field label="Cantidad de frascos"><input min="0" type="number" value={form.numero_frascos} onChange={(e) => setForm({ ...form, numero_frascos: e.target.value })} /></Field>
           <Field label="Responsable"><input list="responsables" value={form.responsable || ""} onChange={(e) => setForm({ ...form, responsable: e.target.value })} /><datalist id="responsables">{options.responsables?.map((item) => <option key={item} value={item} />)}</datalist></Field>
           <Field label="Observaciones" className="field--full"><textarea rows="3" value={form.observaciones || ""} onChange={(e) => setForm({ ...form, observaciones: e.target.value })} /></Field>
           <div className="form-actions field--full"><Button type="button" variant="quiet" onClick={() => setEditor(null)}>Cancelar</Button><Button type="submit">Guardar subcultivo</Button></div>
@@ -114,7 +114,7 @@ export function Subcultivos() {
 
       {detail && <Modal eyebrow="Detalle de subcultivo" title={`S-${String(detail.numero_subcultivo).padStart(3, "0")}`} description={`Pertenece al lote ${detail.lote?.codigo || detail.lote_id}`} onClose={() => setDetail(null)}>
         <div className="detail-body">
-          <DetailGrid items={[["Lote", detail.lote?.codigo || "—"], ["Fecha", detail.fecha], ["Medio de cultivo", detail.medio_cultivo || "—"], ["Etapa", detail.etapa || "—"], ["Cantidad transferida", detail.cantidad_transferida ?? "—"], ["Cantidad descartada", detail.cantidad_descartada ?? "—"], ["Número de frascos", detail.numero_frascos ?? "—"], ["Responsable", detail.responsable || "—"], ["Estado", detail.estado]]} />
+          <DetailGrid items={[["Lote", detail.lote?.codigo || "—"], ["Fecha", detail.fecha], ["Medio de cultivo", detail.medio_cultivo || "—"], ["Etapa", detail.etapa || "—"], ["Cantidad transferida", detail.cantidad_transferida ?? "—"], ["Cantidad descartada", detail.cantidad_descartada ?? "—"], ["Cantidad de frascos", detail.numero_frascos ?? "—"], ["Responsable", detail.responsable || "—"], ["Estado", detail.estado]]} />
           {detail.observaciones && <DetailSection title="Observaciones"><p>{detail.observaciones}</p></DetailSection>}
           {canEdit && <div className="detail-actions"><Button variant="danger" onClick={() => remove(detail)}>Eliminar</Button><Button onClick={() => openEdit(detail)}>Modificar subcultivo</Button></div>}
         </div>

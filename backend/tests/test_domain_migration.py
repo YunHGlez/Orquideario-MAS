@@ -56,12 +56,11 @@ def test_legacy_domain_data_is_converted(tmp_path):
         assert db.session.scalar(text("SELECT COUNT(*) FROM lotes")) == 1
         descendant = db.session.execute(
             text(
-                "SELECT codigo, lote_origen_id, tipo_origen "
+                "SELECT codigo, lote_origen_id "
                 "FROM plantas WHERE codigo = 'PL-100'"
             )
         ).one()
         assert descendant.lote_origen_id == 1
-        assert descendant.tipo_origen == "Lote in vitro"
         cross = db.session.execute(
             text(
                 "SELECT planta_madre_id, planta_padre_id "

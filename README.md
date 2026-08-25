@@ -11,7 +11,8 @@ La interfaz utiliza la identidad gráfica del Orquideario Miguel Ángel Soto
 
 El esquema MySQL registra:
 
-- Identificación botánica por género, especie, híbrido y cultivar.
+- Identificación botánica por género obligatorio, especie, subespecie, forma,
+  híbrido, cultivar y mote.
 - Alta de géneros y especies directamente desde el formulario de plantas.
 - Administración segura y auditada de géneros y especies dentro de Plantas.
 - Códigos secuenciales sugeridos con prefijos `PL`, `CR`, `LT` y `S`.
