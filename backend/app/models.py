@@ -283,7 +283,6 @@ class Cruce(AuditMixin, db.Model):
     padre_externo_descripcion: Mapped[str | None] = mapped_column(Text)
     fecha_polinizacion: Mapped[date | None] = mapped_column(Date)
     fecha_cosecha_capsula: Mapped[date | None] = mapped_column(Date)
-    estado: Mapped[str] = mapped_column(String(50), nullable=False)
     observaciones: Mapped[str | None] = mapped_column(Text)
 
     planta_madre: Mapped[Planta | None] = relationship(
@@ -347,7 +346,6 @@ class Cruce(AuditMixin, db.Model):
             "fecha_cosecha_capsula": self.fecha_cosecha_capsula.isoformat()
             if self.fecha_cosecha_capsula
             else None,
-            "estado": self.estado,
             "observaciones": self.observaciones,
         }
         if detail:
@@ -364,9 +362,7 @@ class Lote(AuditMixin, db.Model):
         ForeignKey("cruces.id", ondelete="RESTRICT"), nullable=False
     )
     fecha_siembra: Mapped[date | None] = mapped_column(Date)
-    cantidad_inicial: Mapped[int | None]
-    cantidad_actual: Mapped[int | None]
-    etapa_actual: Mapped[str | None] = mapped_column(String(100))
+    cantidad_frascos: Mapped[int | None]
     estado: Mapped[str] = mapped_column(String(50), nullable=False)
     ubicacion: Mapped[str | None] = mapped_column(String(150))
     observaciones: Mapped[str | None] = mapped_column(Text)
@@ -388,9 +384,7 @@ class Lote(AuditMixin, db.Model):
             "fecha_siembra": self.fecha_siembra.isoformat()
             if self.fecha_siembra
             else None,
-            "cantidad_inicial": self.cantidad_inicial,
-            "cantidad_actual": self.cantidad_actual,
-            "etapa_actual": self.etapa_actual,
+            "cantidad_frascos": self.cantidad_frascos,
             "estado": self.estado,
             "ubicacion": self.ubicacion,
             "observaciones": self.observaciones,
@@ -419,8 +413,6 @@ class Subcultivo(AuditMixin, db.Model):
     medio_cultivo: Mapped[str | None] = mapped_column(String(150))
     etapa: Mapped[str | None] = mapped_column(String(100))
     cantidad_transferida: Mapped[int | None]
-    cantidad_descartada: Mapped[int | None]
-    numero_frascos: Mapped[int | None]
     responsable: Mapped[str | None] = mapped_column(String(150))
     estado: Mapped[str] = mapped_column(String(50), nullable=False)
     observaciones: Mapped[str | None] = mapped_column(Text)
@@ -440,8 +432,6 @@ class Subcultivo(AuditMixin, db.Model):
             "medio_cultivo": self.medio_cultivo,
             "etapa": self.etapa,
             "cantidad_transferida": self.cantidad_transferida,
-            "cantidad_descartada": self.cantidad_descartada,
-            "numero_frascos": self.numero_frascos,
             "responsable": self.responsable,
             "estado": self.estado,
             "observaciones": self.observaciones,

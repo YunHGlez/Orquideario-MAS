@@ -8,9 +8,8 @@ import { useAuth } from "../context/AuthContext";
 import { DetailGrid, DetailSection } from "./Plantas";
 
 const empty = {
-  codigo: "", cruce_id: "", fecha_siembra: "", cantidad_inicial: "",
-  cantidad_actual: "", etapa_actual: "Siembra", estado: "Planificado",
-  ubicacion: "", observaciones: "",
+  codigo: "", cruce_id: "", fecha_siembra: "", cantidad_frascos: "",
+  estado: "Planificado", ubicacion: "", observaciones: "",
 };
 
 export function Lotes() {
@@ -56,8 +55,7 @@ export function Lotes() {
     setForm({
       ...empty, ...item,
       codigo: item.codigo.replace(/^LT-/, ""),
-      cantidad_inicial: item.cantidad_inicial ?? "",
-      cantidad_actual: item.cantidad_actual ?? "",
+      cantidad_frascos: item.cantidad_frascos ?? "",
     });
     setEditor(item.id);
   }
@@ -70,8 +68,7 @@ export function Lotes() {
     const payload = {
       ...form,
       cruce_id: Number(form.cruce_id),
-      cantidad_inicial: form.cantidad_inicial === "" ? null : Number(form.cantidad_inicial),
-      cantidad_actual: form.cantidad_actual === "" ? null : Number(form.cantidad_actual),
+      cantidad_frascos: form.cantidad_frascos === "" ? null : Number(form.cantidad_frascos),
     };
     try {
       if (editor === "create") await api.post("/api/lotes", payload);
@@ -99,8 +96,7 @@ export function Lotes() {
                 <p className="eyebrow">Lote de cultivo</p><h2>{item.codigo}</h2>
                 <dl>
                   <div><dt>Cruce</dt><dd>{crosses.find((c) => c.id === item.cruce_id)?.codigo || `#${item.cruce_id}`}</dd></div>
-                  <div><dt>Etapa</dt><dd>{item.etapa_actual || "—"}</dd></div>
-                  <div><dt>Cantidad actual</dt><dd>{item.cantidad_actual ?? "—"}</dd></div>
+                  <div><dt>Frascos</dt><dd>{item.cantidad_frascos ?? "—"}</dd></div>
                   <div><dt>Ubicación</dt><dd>{item.ubicacion || "—"}</dd></div>
                 </dl>
               </article>
@@ -116,9 +112,7 @@ export function Lotes() {
           <Field label="Cruce de origen"><select required value={form.cruce_id} onChange={(e) => setForm({ ...form, cruce_id: e.target.value })}><option value="">Selecciona</option>{crosses.map((item) => <option key={item.id} value={item.id}>{item.codigo}</option>)}</select></Field>
           <Field label="Fecha de siembra"><input type="date" value={form.fecha_siembra || ""} onChange={(e) => setForm({ ...form, fecha_siembra: e.target.value })} /></Field>
           <Field label="Estado"><select value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>{options.estados_lote?.map((item) => <option key={item}>{item}</option>)}</select></Field>
-          <Field label="Cantidad inicial"><input min="0" type="number" value={form.cantidad_inicial} onChange={(e) => setForm({ ...form, cantidad_inicial: e.target.value })} /></Field>
-          <Field label="Cantidad actual"><input min="0" type="number" value={form.cantidad_actual} onChange={(e) => setForm({ ...form, cantidad_actual: e.target.value })} /></Field>
-          <Field label="Etapa actual"><input list="etapas" value={form.etapa_actual || ""} onChange={(e) => setForm({ ...form, etapa_actual: e.target.value })} /><datalist id="etapas">{options.etapas?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+          <Field label="Cantidad de frascos"><input min="0" type="number" value={form.cantidad_frascos} onChange={(e) => setForm({ ...form, cantidad_frascos: e.target.value })} /></Field>
           <Field label="Ubicación"><input value={form.ubicacion || ""} onChange={(e) => setForm({ ...form, ubicacion: e.target.value })} /></Field>
           <Field label="Observaciones" className="field--full"><textarea rows="3" value={form.observaciones || ""} onChange={(e) => setForm({ ...form, observaciones: e.target.value })} /></Field>
           <div className="form-actions field--full"><Button type="button" variant="quiet" onClick={() => setEditor(null)}>Cancelar</Button><Button type="submit">Guardar lote</Button></div>
@@ -127,9 +121,9 @@ export function Lotes() {
 
       {detail && <Modal eyebrow="Detalle de lote" title={detail.codigo} description="Origen, plantas individualizadas e historial in vitro" onClose={() => setDetail(null)}>
         <div className="detail-body">
-          <DetailGrid items={[["Cruce de origen", detail.cruce?.codigo || "—"], ["Fecha de siembra", detail.fecha_siembra || "—"], ["Cantidad inicial", detail.cantidad_inicial ?? "—"], ["Cantidad actual", detail.cantidad_actual ?? "—"], ["Etapa actual", detail.etapa_actual || "—"], ["Estado", detail.estado], ["Ubicación", detail.ubicacion || "—"]]} />
+          <DetailGrid items={[["Cruce de origen", detail.cruce?.codigo || "—"], ["Fecha de siembra", detail.fecha_siembra || "—"], ["Cantidad de frascos", detail.cantidad_frascos ?? "—"], ["Estado", detail.estado], ["Ubicación", detail.ubicacion || "—"]]} />
           <DetailSection title="Plantas individualizadas">{detail.plantas?.length ? <div className="relation-list">{detail.plantas.map((item) => <div key={item.id}><strong>{item.codigo}</strong><StatusPill>{item.estado}</StatusPill></div>)}</div> : <p className="muted">Todavía no se han individualizado plantas.</p>}</DetailSection>
-          <DetailSection title="Historial de subcultivos">{detail.subcultivos?.length ? <div className="timeline">{detail.subcultivos.map((item) => <div key={item.id}><span>{item.numero_subcultivo}</span><div><strong>{item.fecha} · {item.etapa || "Sin etapa"}</strong><p>{item.medio_cultivo || "Medio no indicado"} · {item.numero_frascos ?? "—"} frascos</p></div></div>)}</div> : <p className="muted">Aún no hay transferencias documentadas.</p>}</DetailSection>
+          <DetailSection title="Historial de subcultivos">{detail.subcultivos?.length ? <div className="timeline">{detail.subcultivos.map((item) => <div key={item.id}><span>{item.numero_subcultivo}</span><div><strong>{item.fecha} · {item.etapa || "Sin etapa"}</strong><p>{item.medio_cultivo || "Medio no indicado"}{item.cantidad_transferida != null && ` · ${item.cantidad_transferida} transferidas`}</p></div></div>)}</div> : <p className="muted">Aún no hay transferencias documentadas.</p>}</DetailSection>
           {canEdit && <div className="detail-actions"><Button variant="danger" onClick={() => remove(detail)}>Eliminar</Button><Button onClick={() => openEdit(detail)}>Modificar lote</Button></div>}
         </div>
       </Modal>}

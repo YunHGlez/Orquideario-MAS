@@ -46,6 +46,7 @@ const fieldNames = {
   cantidad_inicial: "Cantidad inicial",
   cantidad_actual: "Cantidad actual",
   etapa_actual: "Etapa actual",
+  cantidad_frascos: "Cantidad de frascos",
   lote_id: "Lote",
   numero_subcultivo: "Número de subcultivo",
   fecha: "Fecha",

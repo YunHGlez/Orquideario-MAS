@@ -23,7 +23,6 @@ const empty = {
   padre_externo: { ...emptyExternal },
   fecha_polinizacion: "",
   fecha_cosecha_capsula: "",
-  estado: "Planificado",
   observaciones: "",
 };
 
@@ -61,7 +60,6 @@ export function Cruces() {
   const { canEdit } = useAuth();
   const [data, setData] = useState(null);
   const [plants, setPlants] = useState([]);
-  const [states, setStates] = useState([]);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [editor, setEditor] = useState(null);
@@ -84,14 +82,12 @@ export function Cruces() {
   async function load() {
     setLoading(true);
     try {
-      const [items, plantData, options] = await Promise.all([
+      const [items, plantData] = await Promise.all([
         api.get(`/api/cruces?page=${page}&q=${encodeURIComponent(query)}`),
         api.get("/api/plantas?per_page=100"),
-        api.get("/api/catalogo/opciones"),
       ]);
       setData(items);
       setPlants(plantData.items);
-      setStates(options.estados_cruce);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -185,7 +181,7 @@ export function Cruces() {
           <div className="cross-grid">
             {data.items.map((item) => (
               <article className="cross-card clickable-row" key={item.id} onClick={() => openDetail(item.id)}>
-                <header><span className="record-code">{item.codigo}</span><StatusPill>{item.estado}</StatusPill></header>
+                <header><span className="record-code">{item.codigo}</span></header>
                 <div className="cross-card__parents">
                   <div>
                     <span>{item.tipo_cruce === "self" ? "Planta" : "Madre"} · {parentKind(item, "madre")}</span>
@@ -218,9 +214,6 @@ export function Cruces() {
           <form className="form-grid cross-form" onSubmit={submit}>
             <Field label="Código" hint="Se guarda con el prefijo CR">
               <div className="prefixed-input"><span>CR-</span><input required min="1" type="number" value={form.codigo} onChange={(e) => setForm({ ...form, codigo: e.target.value })} placeholder="1" /></div>
-            </Field>
-            <Field label="Estado">
-              <select value={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.value })}>{states.map((item) => <option key={item}>{item}</option>)}</select>
             </Field>
             <Field label="Tipo de cruce">
               <select value={form.tipo_cruce || "normal"} onChange={(e) => setForm({ ...form, tipo_cruce: e.target.value })}>
@@ -262,7 +255,6 @@ export function Cruces() {
               ["Tipo de padre", parentKind(detail, "padre")],
               ["Polinización", detail.fecha_polinizacion || "—"],
               ["Cosecha de cápsula", detail.fecha_cosecha_capsula || "—"],
-              ["Estado", detail.estado],
             ]} />
             {detail.tipo_cruce !== "self" && !detail.planta_madre && <ExternalDetail title="Datos de la madre externa" data={detail.madre_externa} />}
             {detail.tipo_cruce !== "self" && !detail.planta_padre && <ExternalDetail title="Datos del padre externo" data={detail.padre_externo} />}

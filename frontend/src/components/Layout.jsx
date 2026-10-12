@@ -7,7 +7,7 @@ const navigation = [
   { to: "/", label: "Resumen", icon: "dashboard", end: true },
   { to: "/plantas", label: "Plantas", icon: "leaf" },
   { to: "/cruces", label: "Cruces", icon: "cross" },
-  { to: "/lotes", label: "Lotes y siembras", icon: "tray" },
+  { to: "/lotes", label: "Lotes", icon: "tray" },
   { to: "/subcultivos", label: "Subcultivos", icon: "specimen" },
 ];
 

@@ -257,8 +257,9 @@ export function Plantas() {
             <DetailGrid items={[
               ["Híbrido", detail.hibrido || "—"], ["Cultivar", detail.cultivar || "—"],
               ["Subespecie", detail.subespecie || "—"], ["Forma", detail.forma || "—"],
-              ["Mote", detail.mote || "—"], ["Colector", detail.colector || "—"],
-              ["Número de colecta", detail.numero_colecta || "s/n"],
+              ["Mote", detail.mote || "—"],
+              ["Colector", detail.colector || "—", "is-emphasis"],
+              ["Número de colecta", detail.numero_colecta || "s/n", "is-emphasis"],
               ["Fecha de ingreso", detail.fecha_ingreso || "—"], ["Estado", detail.estado],
               ["Ubicación", detail.ubicacion || "—"],
               ["Lote de origen", detail.lote_origen?.codigo || "Sin lote"],
@@ -355,8 +356,8 @@ function PlantForm({ form, setForm, catalog, species, imageFile, setImageFile, o
       <Field label="Subespecie"><input list="subespecies" value={form.subespecie || ""} onChange={(e) => setForm({ ...form, subespecie: e.target.value })} /><datalist id="subespecies">{catalog.options.subespecies?.map((item) => <option key={item} value={item} />)}</datalist></Field>
       <Field label="Forma"><input list="formas" value={form.forma || ""} onChange={(e) => setForm({ ...form, forma: e.target.value })} /><datalist id="formas">{catalog.options.formas?.map((item) => <option key={item} value={item} />)}</datalist></Field>
       <Field label="Mote"><input list="motes" value={form.mote || ""} onChange={(e) => setForm({ ...form, mote: e.target.value })} /><datalist id="motes">{catalog.options.motes?.map((item) => <option key={item} value={item} />)}</datalist></Field>
-      <Field label="Colector"><input list="colectores" value={form.colector || ""} onChange={(e) => setForm({ ...form, colector: e.target.value })} /><datalist id="colectores">{catalog.options.colectores?.map((item) => <option key={item} value={item} />)}</datalist></Field>
-      <Field label="Número de colecta" hint="Acepta texto como s/n"><input list="numeros-colecta" value={form.numero_colecta || ""} onChange={(e) => setForm({ ...form, numero_colecta: e.target.value })} /><datalist id="numeros-colecta">{catalog.options.numeros_colecta?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field className="field--emphasis" label="Colector"><input list="colectores" value={form.colector || ""} onChange={(e) => setForm({ ...form, colector: e.target.value })} /><datalist id="colectores">{catalog.options.colectores?.map((item) => <option key={item} value={item} />)}</datalist></Field>
+      <Field className="field--emphasis" label="Número de colecta" hint="Acepta texto como s/n"><input list="numeros-colecta" value={form.numero_colecta || ""} onChange={(e) => setForm({ ...form, numero_colecta: e.target.value })} /><datalist id="numeros-colecta">{catalog.options.numeros_colecta?.map((item) => <option key={item} value={item} />)}</datalist></Field>
       <Field label="Lote de origen" hint="Opcional">
         <select value={form.lote_origen_id || ""} onChange={(e) => setForm({ ...form, lote_origen_id: e.target.value, subcultivo_origen_id: "" })}><option value="">Sin lote</option>{catalog.lotes.map((item) => <option key={item.id} value={item.id}>{item.codigo}</option>)}</select>
       </Field>
@@ -523,7 +524,7 @@ function TaxonomyManager({ catalog, onChanged, onClose }) {
 }
 
 export function DetailGrid({ items }) {
-  return <dl className="detail-grid">{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+  return <dl className="detail-grid">{items.map(([label, value, className]) => <div className={className} key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 export function DetailSection({ title, children }) {
   return <section className="detail-section"><h3>{title}</h3>{children}</section>;

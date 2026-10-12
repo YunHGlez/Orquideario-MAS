@@ -39,7 +39,6 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         planta_madre_id=mother["id"],
         planta_padre_id=father["id"],
         fecha_polinizacion="2026-07-20",
-        estado="Polinizado",
     )
     lot = _post(
         client,
@@ -47,9 +46,7 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         codigo="LT-001",
         cruce_id=cross["id"],
         fecha_siembra="2026-07-25",
-        cantidad_inicial=50,
-        cantidad_actual=48,
-        etapa_actual="Protocormo",
+        cantidad_frascos=8,
         estado="En cultivo",
     )
     subculture = _post(
@@ -60,7 +57,6 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         medio_cultivo="Knudson C",
         etapa="Protocormo",
         cantidad_transferida=40,
-        numero_frascos=8,
         estado="Activo",
     )
     descendant = _plant(
@@ -76,7 +72,6 @@ def test_complete_plant_cross_lot_subculture_flow(authenticated_client):
         codigo="CR-020",
         planta_madre_id=descendant["id"],
         planta_padre_id=father["id"],
-        estado="Planificado",
     )
 
     plant_detail = client.get(f"/api/plantas/{descendant['id']}")
@@ -114,7 +109,6 @@ def test_plant_rejects_subculture_from_a_different_lot(authenticated_client):
         codigo="CR-001",
         planta_madre_id=mother["id"],
         planta_padre_id=father["id"],
-        estado="Planificado",
     )
     first_lot = _post(
         client,
@@ -176,7 +170,6 @@ def test_cross_accepts_external_parents_and_preserves_genealogy(authenticated_cl
         },
         padre_tipo="planta",
         planta_padre_id=registered_father["id"],
-        estado="Polinizado",
     )
     assert cross["codigo"] == "CR-031"
     assert cross["planta_madre"] is None
@@ -213,7 +206,6 @@ def test_cross_accepts_external_parents_and_preserves_genealogy(authenticated_cl
             "madre_externa": {"procedencia": "Sin etiqueta"},
             "padre_tipo": "planta",
             "planta_padre_id": registered_father["id"],
-            "estado": "Planificado",
         },
     )
     assert invalid.status_code == 400
@@ -231,7 +223,6 @@ def test_cross_supports_self_pollination(authenticated_client):
             "codigo": 40,
             "planta_madre_id": plant["id"],
             "planta_padre_id": plant["id"],
-            "estado": "Planificado",
         },
     )
     assert normal.status_code == 400
@@ -244,7 +235,6 @@ def test_cross_supports_self_pollination(authenticated_client):
         tipo_cruce="self",
         planta_madre_id=plant["id"],
         planta_padre_id=plant["id"],
-        estado="Polinizado",
     )
     assert self_cross["tipo_cruce"] == "self"
     assert self_cross["planta_madre"]["codigo"] == "PL-001"
@@ -427,7 +417,6 @@ def test_update_and_safe_delete(authenticated_client):
         codigo="CR-001",
         planta_madre_id=mother["id"],
         planta_padre_id=father["id"],
-        estado="Planificado",
     )
     protected = client.delete(f"/api/plantas/{mother['id']}")
     assert protected.status_code == 409

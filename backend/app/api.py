@@ -18,13 +18,6 @@ EDIT_ROLES = ("Administrador", "Editor")
 
 CATALOGOS = {
     "estados_planta": ["Activa", "En observación", "Baja"],
-    "estados_cruce": [
-        "Planificado",
-        "Polinizado",
-        "Cápsula en desarrollo",
-        "Cosechado",
-        "Fallido",
-    ],
     "tipos_cruce": ["normal", "self"],
     "estados_lote": [
         "Planificado",
@@ -34,14 +27,6 @@ CATALOGOS = {
         "Baja",
     ],
     "estados_subcultivo": ["Activo", "Completado", "Contaminado", "Descartado"],
-    "etapas": [
-        "Siembra",
-        "Germinación",
-        "Protocormos",
-        "Multiplicación",
-        "Enraizamiento",
-        "Aclimatación",
-    ],
     "etapas_subcultivo": [
         "Siembra",
         "Protocormo",
@@ -679,7 +664,6 @@ def _cross_values(data, item=None):
             ),
             "fecha_cosecha_capsula",
         ),
-        "estado": data.get("estado", item.estado if item else "Planificado"),
         "observaciones": data.get(
             "observaciones", item.observaciones if item else None
         )
@@ -693,7 +677,7 @@ def create_cruce():
     data, error = _json()
     if error:
         return error
-    if required := _required(data, "codigo", "estado"):
+    if required := _required(data, "codigo"):
         return required
     try:
         item = Cruce(codigo=_code(data["codigo"], "CR"), **_cross_values(data))
@@ -764,26 +748,16 @@ def _lot_values(data, item=None):
     cruce_id = data.get("cruce_id", item.cruce_id if item else None)
     if db.session.get(Cruce, cruce_id) is None:
         raise ValueError("El cruce indicado no existe.")
-    initial = _nonnegative(
-        data.get("cantidad_inicial", item.cantidad_inicial if item else None),
-        "cantidad_inicial",
-    )
-    current = _nonnegative(
-        data.get("cantidad_actual", item.cantidad_actual if item else None),
-        "cantidad_actual",
-    )
     return {
         "cruce_id": cruce_id,
         "fecha_siembra": _date(
             data.get("fecha_siembra", item.fecha_siembra if item else None),
             "fecha_siembra",
         ),
-        "cantidad_inicial": initial,
-        "cantidad_actual": current,
-        "etapa_actual": data.get(
-            "etapa_actual", item.etapa_actual if item else None
-        )
-        or None,
+        "cantidad_frascos": _nonnegative(
+            data.get("cantidad_frascos", item.cantidad_frascos if item else None),
+            "cantidad_frascos",
+        ),
         "estado": data.get("estado", item.estado if item else "Planificado"),
         "ubicacion": data.get("ubicacion", item.ubicacion if item else None) or None,
         "observaciones": data.get(
@@ -909,17 +883,6 @@ def _subculture_values(data, item=None):
                 item.cantidad_transferida if item else None,
             ),
             "cantidad_transferida",
-        ),
-        "cantidad_descartada": _nonnegative(
-            data.get(
-                "cantidad_descartada",
-                item.cantidad_descartada if item else None,
-            ),
-            "cantidad_descartada",
-        ),
-        "numero_frascos": _nonnegative(
-            data.get("numero_frascos", item.numero_frascos if item else None),
-            "numero_frascos",
         ),
         "responsable": data.get(
             "responsable", item.responsable if item else None
