@@ -14,7 +14,7 @@ from flask_jwt_extended import (
 from sqlalchemy import select
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .extensions import db
+from .extensions import db, limiter
 from .models import Rol, Usuario
 
 auth_bp = Blueprint("auth", __name__)
@@ -49,6 +49,7 @@ def _tokens_response(usuario: Usuario):
 
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute;20 per hour")
 def login():
     data = request.get_json(silent=True) or {}
     correo = str(data.get("correo", "")).strip().lower()

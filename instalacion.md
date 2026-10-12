@@ -42,7 +42,17 @@ COOKIE_SECURE=false
 MAX_UPLOAD_MB=8
 BACKEND_PORT=5000
 FRONTEND_PORT=8080
+DOMAIN=tu-dominio.com
 ```
+
+`FLASK_SECRET_KEY` y `JWT_SECRET_KEY` deben ser claves aleatorias distintas; el
+backend no inicia si conservan el valor por defecto. Para generarlas:
+
+```bash
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+`DOMAIN` solo se utiliza en el despliegue de producción.
 
 El archivo `.env` no se guarda en Git. Estas credenciales deben utilizarse
 únicamente para este proyecto.
@@ -157,6 +167,52 @@ docker compose up --build -d
 
 > **Advertencia:** `docker compose down -v` elimina permanentemente la base de
 > datos almacenada en el volumen.
+
+## Despliegue en producción (VPS con HTTPS)
+
+`compose.prod.yaml` ejecuta los mismos servicios y agrega Caddy como proxy
+inverso. Caddy obtiene y renueva automáticamente un certificado de Let's
+Encrypt. Solo se publican los puertos 80 y 443; MySQL y Flask quedan
+accesibles únicamente dentro de la red de Docker.
+
+### 1. Preparar el servidor y el dominio
+
+- Instala Docker Engine y Docker Compose v2 en el VPS.
+- Crea un registro DNS `A` (y `AAAA` si usas IPv6) que apunte el dominio a la
+  IP del servidor.
+- Abre los puertos 80 y 443 en el firewall.
+
+### 2. Configurar `.env`
+
+```dotenv
+DOMAIN=orquideario.ejemplo.mx
+COOKIE_SECURE=true
+FLASK_SECRET_KEY=clave-aleatoria-generada
+JWT_SECRET_KEY=otra-clave-aleatoria-generada
+MYSQL_ROOT_PASSWORD=una-clave-root-segura
+MYSQL_PASSWORD=una-clave-de-aplicacion-segura
+```
+
+Con `COOKIE_SECURE=true` las cookies de sesión solo viajan por HTTPS.
+
+### 3. Iniciar los servicios
+
+```bash
+docker compose -f compose.prod.yaml up --build -d
+docker compose -f compose.prod.yaml ps
+docker compose -f compose.prod.yaml logs -f caddy
+```
+
+En los registros de Caddy debe aparecer la obtención del certificado. Después
+crea el primer administrador:
+
+```bash
+docker compose -f compose.prod.yaml exec backend flask --app wsgi:app create-admin
+```
+
+La aplicación quedará disponible en `https://tu-dominio`. Todos los comandos de
+administración, respaldo y restauración de esta guía funcionan igual
+agregando `-f compose.prod.yaml` después de `docker compose`.
 
 ## Backend y MySQL local
 
@@ -354,7 +410,8 @@ datos de auditoría siempre que tengan una correspondencia en el modelo nuevo.
 
 ### El contenedor no inicia
 
-Revisa que `.env` exista, que las contraseñas no estén vacías y consulta:
+Revisa que `.env` exista, que las contraseñas no estén vacías y que
+`FLASK_SECRET_KEY` y `JWT_SECRET_KEY` no conserven el valor por defecto. Consulta:
 
 ```bash
 docker compose config
@@ -370,3 +427,27 @@ borrar el volumen:
 docker compose up --build -d
 docker compose ps
 ```
+
+### El backend muestra «FLASK_SECRET_KEY/JWT_SECRET_KEY no están configuradas»
+
+Define ambas claves en `.env` con valores aleatorios y vuelve a crear el
+contenedor con `docker compose up -d`.
+
+### El inicio de sesión muestra «Demasiados intentos» (`429`)
+
+Se superó el límite de 5 intentos por minuto o 20 por hora desde la misma IP.
+Espera unos minutos o reinicia el backend, que borra los contadores:
+
+```bash
+docker compose restart backend
+```
+
+Si el bloqueo afecta a todos los usuarios a la vez, revisa que `TRUSTED_PROXIES`
+coincida con el número de proxies: `1` con `compose.yaml` y `2` con
+`compose.prod.yaml`.
+
+### Caddy no obtiene el certificado
+
+Comprueba que el dominio resuelva a la IP del servidor, que los puertos 80 y
+443 estén abiertos y que ningún otro servicio los ocupe. Consulta los
+registros con `docker compose -f compose.prod.yaml logs caddy`.

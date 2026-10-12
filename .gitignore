@@ -1,0 +1,17 @@
+# Configuración local con contraseñas
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+backend/orquideario-dev.db
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# Otros
+.Rhistory

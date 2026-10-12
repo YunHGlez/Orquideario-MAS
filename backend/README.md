@@ -30,6 +30,28 @@ export JWT_SECRET_KEY='otra-clave-aleatoria-larga'
 
 La API estará disponible en `http://127.0.0.1:5000/api`.
 
+`FLASK_SECRET_KEY` y `JWT_SECRET_KEY` son obligatorias: la aplicación se niega a
+iniciar si conservan el valor por defecto `cambiar-en-produccion` (excepto en
+las pruebas).
+
+### Variables de entorno
+
+| Variable | Predeterminado | Uso |
+|---|---|---|
+| `FLASK_SECRET_KEY` | — | Clave de Flask; obligatoria |
+| `JWT_SECRET_KEY` | `FLASK_SECRET_KEY` | Firma de los tokens JWT; obligatoria |
+| `MYSQL_HOST` | — | Si no se define, se usa SQLite `orquideario-dev.db` |
+| `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | `orquideario`, vacío, `orquidearioMAS` | Conexión a MySQL |
+| `DATABASE_URL` | — | URL completa de SQLAlchemy; tiene prioridad sobre `MYSQL_*` |
+| `COOKIE_SECURE` | `false` | Envía las cookies solo por HTTPS; `true` en producción |
+| `COOKIE_SAMESITE` | `Lax` | Política SameSite de las cookies |
+| `JWT_ACCESS_MINUTES` | `30` | Vigencia del token de acceso |
+| `JWT_REFRESH_DAYS` | `7` | Vigencia del token de renovación |
+| `UPLOAD_FOLDER` | `/app/uploads` | Carpeta de fotografías |
+| `MAX_UPLOAD_MB` | `8` | Tamaño máximo de las peticiones |
+| `TRUSTED_PROXIES` | `0` | Número de proxies inversos delante de Flask |
+| `GUNICORN_WORKERS` | `2` | Procesos de gunicorn en el contenedor |
+
 ## Pruebas
 
 Las pruebas usan SQLite en memoria y no modifican MySQL:
@@ -74,6 +96,29 @@ La autenticación ofrece:
 | `GET` | `/api/auth/usuarios` | Listar usuarios; administrador |
 | `POST` | `/api/auth/usuarios` | Crear usuario; administrador |
 | `PATCH` | `/api/auth/usuarios/:id` | Modificar usuario; administrador |
+
+### Límite de intentos y proxies
+
+`POST /api/auth/login` admite 5 intentos por minuto y 20 por hora por dirección
+IP mediante Flask-Limiter. Al superarlos responde `429 Too Many Requests`. El
+límite se desactiva en `TestingConfig` (`RATELIMIT_ENABLED = False`).
+
+Para identificar la IP real del cliente, la aplicación usa `ProxyFix` de
+Werkzeug y confía en tantos saltos de `X-Forwarded-For` y `X-Forwarded-Proto`
+como indique `TRUSTED_PROXIES`:
+
+| Entorno | Valor | Cadena de proxies |
+|---|---|---|
+| `flask run` directo | `0` | Ninguno |
+| `compose.yaml` | `1` | nginx del frontend |
+| `compose.prod.yaml` | `2` | Caddy → nginx del frontend |
+
+Un valor mayor al número real de proxies permite que un cliente falsifique su
+IP con el encabezado `X-Forwarded-For` y evada el límite. Con `0` detrás de un
+proxy, todos los usuarios compartirían el mismo contador.
+
+Los contadores se guardan en memoria de cada proceso de gunicorn: se reinician
+al reiniciar el backend y cada proceso cuenta por separado.
 
 ## API inicial
 

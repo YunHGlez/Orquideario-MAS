@@ -47,9 +47,14 @@ class Config:
     UPLOAD_FOLDER = os.getenv("UPLOAD_FOLDER", "/app/uploads")
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_MB", "8")) * 1024 * 1024
 
+    # Número de proxies inversos delante de Flask (nginx = 1; Caddy + nginx = 2).
+    # Necesario para que el límite de intentos de login use la IP real del cliente.
+    TRUSTED_PROXIES = int(os.getenv("TRUSTED_PROXIES", "0"))
+
 
 class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     JWT_SECRET_KEY = "testing-key-with-at-least-thirty-two-bytes"
     JWT_COOKIE_CSRF_PROTECT = False
+    RATELIMIT_ENABLED = False

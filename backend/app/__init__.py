@@ -1,16 +1,33 @@
 from flask import Flask, jsonify
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .config import Config
-from .extensions import db, jwt, migrate
+from .extensions import db, jwt, limiter, migrate
+
+INSECURE_DEFAULT_KEY = "cambiar-en-produccion"
 
 
 def create_app(config_object=Config) -> Flask:
     app = Flask(__name__)
     app.config.from_object(config_object)
 
+    if not app.testing and (
+        app.config["SECRET_KEY"] == INSECURE_DEFAULT_KEY
+        or app.config["JWT_SECRET_KEY"] == INSECURE_DEFAULT_KEY
+    ):
+        raise RuntimeError(
+            "FLASK_SECRET_KEY/JWT_SECRET_KEY no están configuradas. Define "
+            "claves aleatorias reales antes de iniciar la aplicación."
+        )
+
+    if app.config["TRUSTED_PROXIES"]:
+        hops = app.config["TRUSTED_PROXIES"]
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=hops, x_proto=hops)
+
     db.init_app(app)
     migrate.init_app(app, db, compare_type=True)
     jwt.init_app(app)
+    limiter.init_app(app)
     register_jwt_handlers()
 
     from . import models  # noqa: F401
@@ -70,6 +87,12 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(413)
     def file_too_large(error):
         return jsonify(error="La imagen supera el tamaño máximo permitido."), 413
+
+    @app.errorhandler(429)
+    def too_many_requests(error):
+        return jsonify(
+            error="Demasiados intentos. Espera unos minutos e inténtalo de nuevo."
+        ), 429
 
     @app.errorhandler(500)
     def internal_error(error):

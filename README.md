@@ -34,7 +34,13 @@ El esquema MySQL registra:
    cp .env.example .env
    ```
 
-2. Cambia las contraseñas de `.env`.
+2. Cambia las contraseñas de `.env` y define `FLASK_SECRET_KEY` y
+   `JWT_SECRET_KEY` con claves aleatorias. El backend no inicia si conservan el
+   valor por defecto. Puedes generarlas con:
+
+   ```bash
+   python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+   ```
 
 3. Construye las imágenes e inicia MySQL, Flask y React:
 
@@ -63,6 +69,37 @@ Para actualizar una instalación existente use nuevamente
 `docker compose up --build -d`. La migración conserva los cruces actuales y
 permite capturar cada madre o padre como planta registrada o como referencia
 botánica externa.
+
+### Despliegue en producción (VPS con HTTPS)
+
+`compose.prod.yaml` agrega Caddy como proxy inverso, que obtiene y renueva
+automáticamente el certificado HTTPS. En este modo solo se publican los puertos
+80 y 443; MySQL y Flask no quedan expuestos.
+
+1. Apunta el registro DNS de tu dominio a la IP del servidor.
+2. En `.env` define `DOMAIN=tu-dominio.com`, `COOKIE_SECURE=true` y claves y
+   contraseñas reales.
+3. Inicia los servicios:
+
+   ```bash
+   docker compose -f compose.prod.yaml up --build -d
+   ```
+
+4. Crea el primer administrador:
+
+   ```bash
+   docker compose -f compose.prod.yaml exec backend flask --app wsgi:app create-admin
+   ```
+
+### Seguridad
+
+- El inicio de sesión admite 5 intentos por minuto y 20 por hora por dirección
+  IP. Al superarlos, la API responde `429`.
+- `TRUSTED_PROXIES` indica cuántos proxies hay delante de Flask para obtener la
+  IP real del cliente: `1` con `compose.yaml` (nginx) y `2` con
+  `compose.prod.yaml` (Caddy + nginx). Ambos archivos ya lo configuran.
+- Los contadores del límite se guardan en memoria de cada proceso de gunicorn,
+  por lo que se reinician al reiniciar el backend.
 
 El esquema SQL es una referencia legible del dominio. Flask-Migrate/Alembic es
 la fuente oficial para crear y actualizar la base de datos.
